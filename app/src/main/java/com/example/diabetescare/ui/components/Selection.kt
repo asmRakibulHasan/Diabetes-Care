@@ -1,0 +1,227 @@
+package com.example.diabetescare.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.diabetescare.ui.theme.CardBorder
+import com.example.diabetescare.ui.theme.Divider
+import com.example.diabetescare.ui.theme.InputBorder
+import com.example.diabetescare.ui.theme.Primary
+import com.example.diabetescare.ui.theme.PrimaryDark
+import com.example.diabetescare.ui.theme.PrimaryTint
+import com.example.diabetescare.ui.theme.RadioOff
+import com.example.diabetescare.ui.theme.SegmentTrack
+import com.example.diabetescare.ui.theme.Surface
+import com.example.diabetescare.ui.theme.SwitchOff
+import com.example.diabetescare.ui.theme.TextPrimary
+import com.example.diabetescare.ui.theme.TextSecondary
+
+/** Large radio card used on Welcome ("I'm a Patient" / "I'm a Doctor"). */
+@Composable
+fun RoleCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(76.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(Surface)
+            .border(
+                if (selected) BorderStroke(1.5.dp, Primary) else BorderStroke(1.dp, CardBorder),
+                MaterialTheme.shapes.medium,
+            )
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        IconTile(icon)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+        }
+        RadioDot(selected)
+    }
+}
+
+@Composable
+fun IconTile(icon: ImageVector, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(PrimaryTint),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+private fun RadioDot(selected: Boolean) {
+    Box(
+        Modifier.size(22.dp).border(2.dp, if (selected) Primary else RadioOff, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Box(Modifier.size(10.dp).background(Primary, CircleShape))
+    }
+}
+
+/** iOS-style segmented toggle (Sign in: Patient | Doctor). */
+@Composable
+fun SegmentedControl(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .background(SegmentTrack)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selectedIndex
+            val shape = RoundedCornerShape(9.dp)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .then(if (on) Modifier.shadow(1.dp, shape) else Modifier)
+                    .clip(shape)
+                    .background(if (on) Surface else Color.Transparent)
+                    .selectable(selected = on, onClick = { onSelect(i) }, role = Role.Tab),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp),
+                    color = if (on) TextPrimary else TextSecondary,
+                )
+            }
+        }
+    }
+}
+
+/** Selectable chip. `pill` = rounded 44dp (gender), otherwise a 56dp box (diabetes type). */
+@Composable
+fun DcChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    pill: Boolean = true,
+) {
+    val shape = if (pill) RoundedCornerShape(22.dp) else MaterialTheme.shapes.small
+    Surface(
+        modifier = modifier
+            .height(if (pill) 44.dp else 56.dp)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        shape = shape,
+        color = if (selected) PrimaryTint else Surface,
+        border = if (selected) BorderStroke(1.5.dp, Primary) else BorderStroke(1.dp, InputBorder),
+    ) {
+        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp),
+                color = if (selected) PrimaryDark else TextPrimary,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** One row of the working-hours card: day name, hours, switch. */
+@Composable
+fun DaySwitchRow(
+    day: String,
+    hours: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    showDivider: Boolean,
+) {
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch)
+                .padding(start = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(day, style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp), modifier = Modifier.width(110.dp))
+            Text(
+                if (checked) hours else "Closed",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (checked) TextPrimary else TextSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = null, // the whole row toggles
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = Primary,
+                    checkedThumbColor = Color.White,
+                    uncheckedTrackColor = SwitchOff,
+                    uncheckedThumbColor = Color.White,
+                    uncheckedBorderColor = Color.Transparent,
+                ),
+            )
+        }
+        if (showDivider) HorizontalDivider(color = Divider)
+    }
+}
+
+/** White card with the design's hairline outline. */
+@Composable
+fun DcCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = Surface,
+        border = BorderStroke(1.dp, Color(0x0F172B4D)),
+        content = content,
+    )
+}

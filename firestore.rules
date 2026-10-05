@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function role() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+    function isDoctor() { return signedIn() && role() == "DOCTOR"; }
+    function patient(pid) { return get(/databases/$(database)/documents/patients/$(pid)).data; }
+    function doctorCanSee(pid) {
+      return isDoctor()
+        && patient(pid).shareWithDoctors == true
+        && request.auth.uid in patient(pid).doctorIds;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if isMe(uid) && request.resource.data.role in ["PATIENT", "DOCTOR"];
+      allow update: if isMe(uid) && request.resource.data.role == resource.data.role; // role can't change
+    }
+
+    match /patients/{pid} {
+      allow read: if isMe(pid) || doctorCanSee(pid);
+      allow write: if isMe(pid);
+
+      match /{sub}/{docId} { // readings, meals, activity, reminders
+        allow read: if isMe(pid) || (sub != "reminders" && doctorCanSee(pid));
+        allow write: if isMe(pid);
+      }
+    }
+
+    match /doctors/{did} {
+      allow read: if signedIn();
+      allow write: if isMe(did);
+    }
+
+    match /appointments/{aid} {
+      allow read: if signedIn()
+        && (resource.data.patientId == request.auth.uid || resource.data.doctorId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == "PENDING";
+      // Doctor approves/declines; patient cancels. Only `status` may change.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
+        && (
+          (resource.data.doctorId == request.auth.uid && request.resource.data.status in ["APPROVED", "DECLINED"])
+          || (resource.data.patientId == request.auth.uid && request.resource.data.status == "CANCELLED")
+        );
+    }
+  }
+}

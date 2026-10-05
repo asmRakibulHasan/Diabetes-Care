@@ -1,0 +1,74 @@
+package com.example.diabetescare.data.model
+
+import com.google.firebase.firestore.ServerTimestamp
+import java.util.Date
+
+enum class UserRole(val label: String) { PATIENT("patient"), DOCTOR("doctor") }
+
+enum class Gender(val label: String) {
+    FEMALE("Female"), MALE("Male"), UNSPECIFIED("Prefer not to say")
+}
+
+enum class DiabetesType(val label: String) {
+    TYPE_1("Type 1"), TYPE_2("Type 2"), GESTATIONAL("Gestational")
+}
+
+/** Filter groups on "Find a doctor". */
+enum class DoctorCategory(val label: String) {
+    DIABETES_SPECIALIST("Diabetes specialist"),
+    GENERAL_PHYSICIAN("General physician"),
+    NUTRITIONIST("Nutritionist"),
+}
+
+enum class Specialization(val label: String, val category: DoctorCategory) {
+    ENDOCRINOLOGIST("Endocrinologist", DoctorCategory.DIABETES_SPECIALIST),
+    DIABETOLOGIST("Diabetologist", DoctorCategory.DIABETES_SPECIALIST),
+    GENERAL_PHYSICIAN("General physician", DoctorCategory.GENERAL_PHYSICIAN),
+    NUTRITIONIST("Nutritionist", DoctorCategory.NUTRITIONIST),
+}
+
+enum class Weekday(val label: String) {
+    MONDAY("Monday"), TUESDAY("Tuesday"), WEDNESDAY("Wednesday"), THURSDAY("Thursday"),
+    FRIDAY("Friday"), SATURDAY("Saturday"), SUNDAY("Sunday"),
+}
+
+/** `users/{uid}` — every account. */
+data class UserDoc(
+    val role: String = UserRole.PATIENT.name,
+    val name: String = "",
+    val email: String = "",
+    @ServerTimestamp val createdAt: Date? = null,
+)
+
+/** `patients/{uid}` — private health profile. */
+data class PatientProfile(
+    val age: Int = 0,
+    val gender: String? = null,
+    val diabetesType: String = DiabetesType.TYPE_2.name,
+    val hba1c: Double? = null,
+    val medication: String? = null,
+    val targetLow: Int = 70,
+    val targetHigh: Int = 180,
+    val goalWater: Int = 8,
+    val goalSteps: Int = 7000,
+    val goalActiveMin: Int = 30,
+    val shareWithDoctors: Boolean = false,
+    val doctorIds: List<String> = emptyList(),
+)
+
+/** `doctors/{uid}` — public profile shown on "Find a doctor". */
+data class DoctorProfile(
+    val name: String = "",
+    val phone: String? = null,
+    val specialization: String = "",
+    val category: String = DoctorCategory.DIABETES_SPECIALIST.name,
+    val licenseNo: String = "",
+    val clinicName: String = "",
+    val clinicAddress: String = "",
+    val yearsExperience: Int = 0,
+    val rating: Double = 0.0,
+    val workingDays: Map<String, Boolean> = emptyMap(),
+    val startHour: Int = 9,
+    val endHour: Int = 17,
+    val slotMinutes: Int = 90,
+)
