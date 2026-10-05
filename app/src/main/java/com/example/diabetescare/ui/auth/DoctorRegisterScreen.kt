@@ -31,6 +31,7 @@ import com.example.diabetescare.ui.components.DcCard
 import com.example.diabetescare.ui.components.DcTextField
 import com.example.diabetescare.ui.components.PrimaryButton
 import com.example.diabetescare.ui.theme.BadFg
+import com.example.diabetescare.ui.theme.Surface
 import com.example.diabetescare.ui.theme.TextSecondary
 
 @Composable
@@ -153,7 +154,7 @@ private fun SpecializationField(
                 .padding(top = 24.dp)
                 .clickable(enabled = enabled, onClickLabel = "Choose specialization") { expanded = true },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = Surface) {
             Specialization.entries.forEach { s ->
                 DropdownMenuItem(
                     text = { Text(s.label) },
