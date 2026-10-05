@@ -1,0 +1,39 @@
+package com.example.diabetescare.domain
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
+
+/** Date and time text in the style the design uses ("Today, 9:30 AM", "Tue, 6 Oct"). */
+object TimeFormat {
+    private val time = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+    private val shortDate = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+
+    fun time(t: LocalTime): String = t.format(time)
+
+    fun relativeDateTime(date: Date, zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): String {
+        val dt = Instant.ofEpochMilli(date.time).atZone(zone)
+        val day = when (dt.toLocalDate()) {
+            today -> "Today"
+            today.minusDays(1) -> "Yesterday"
+            today.plusDays(1) -> "Tomorrow"
+            else -> dt.format(shortDate)
+        }
+        return "$day, ${dt.format(time)}"
+    }
+
+    fun shortDateTime(date: Date, zone: ZoneId = ZoneId.systemDefault()): String {
+        val dt = Instant.ofEpochMilli(date.time).atZone(zone)
+        return "${dt.format(shortDate)} · ${dt.format(time)}"
+    }
+
+    fun greeting(now: LocalTime = LocalTime.now()): String = when (now.hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        else -> "Good evening"
+    }
+}

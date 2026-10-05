@@ -1,0 +1,124 @@
+package com.example.diabetescare.ui.patient
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.diabetescare.BuildConfig
+import com.example.diabetescare.DiaCareApp
+import com.example.diabetescare.data.repo.toUserMessage
+import com.example.diabetescare.di.appViewModel
+import com.example.diabetescare.ui.auth.FormMessage
+import com.example.diabetescare.ui.components.BottomNavItem
+import com.example.diabetescare.ui.components.DcBottomBar
+import com.example.diabetescare.ui.components.SecondaryButton
+import com.example.diabetescare.ui.home.ComingSoonScreen
+import com.example.diabetescare.ui.home.PlaceholderHomeScreen
+import com.example.diabetescare.ui.navigation.DoctorsTab
+import com.example.diabetescare.ui.navigation.HomeTab
+import com.example.diabetescare.ui.navigation.LogTab
+import com.example.diabetescare.ui.navigation.ProfileTab
+import com.example.diabetescare.ui.patient.home.HomeActions
+import com.example.diabetescare.ui.patient.home.HomeScreen
+import com.example.diabetescare.ui.patient.home.HomeViewModel
+import kotlinx.coroutines.launch
+
+private val tabs = listOf(HomeTab, LogTab, DoctorsTab, ProfileTab)
+private val tabItems = listOf(
+    BottomNavItem("Home", Icons.Outlined.Home),
+    BottomNavItem("Log", Icons.Outlined.WaterDrop),
+    BottomNavItem("Doctors", Icons.Outlined.MedicalServices),
+    BottomNavItem("Profile", Icons.Outlined.Person),
+)
+
+/** Opens pages that sit outside the tabs (they cover the bottom bar). */
+data class PatientNavigator(
+    val history: () -> Unit,
+    val reminders: () -> Unit,
+    val assistant: () -> Unit,
+    val signOut: () -> Unit,
+)
+
+@Composable
+fun PatientShell(uid: String, email: String?, navigator: PatientNavigator) {
+    val tabNav = rememberNavController()
+    val entry by tabNav.currentBackStackEntryAsState()
+    val selected = tabs.indexOfFirst { tab -> entry?.destination?.hasRoute(tab::class) == true }.coerceAtLeast(0)
+
+    Scaffold(
+        bottomBar = { DcBottomBar(tabItems, selected) { tabNav.switchTab(tabs[it]) } },
+        contentWindowInsets = WindowInsets(0),
+    ) { padding ->
+        NavHost(tabNav, startDestination = HomeTab, modifier = Modifier.fillMaxSize().padding(padding)) {
+            composable<HomeTab> {
+                val vm = appViewModel { HomeViewModel(it.patientRepository, uid) }
+                HomeScreen(
+                    vm,
+                    HomeActions(
+                        logGlucose = { tabNav.switchTab(LogTab) },
+                        logMeal = { tabNav.switchTab(LogTab) },
+                        askAi = navigator.assistant,
+                        bookDoctor = { tabNav.switchTab(DoctorsTab) },
+                        viewHistory = navigator.history,
+                        editGoals = navigator.reminders,
+                        openAppointment = { tabNav.switchTab(DoctorsTab) },
+                    ),
+                )
+            }
+            composable<LogTab> { ComingSoonScreen("Log") }
+            composable<DoctorsTab> { ComingSoonScreen("Find a doctor") }
+            composable<ProfileTab> {
+                PlaceholderHomeScreen("Profile", email, onSignOut = navigator.signOut) {
+                    if (BuildConfig.DEBUG) DemoDataButton(uid)
+                }
+            }
+        }
+    }
+}
+
+private fun NavHostController.switchTab(tab: Any) {
+    navigate(tab) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/** Debug builds only: fills the account with the design's sample readings and activity. */
+@Composable
+private fun DemoDataButton(uid: String) {
+    val seeder = (LocalContext.current.applicationContext as DiaCareApp).container.demoDataSeeder
+    val scope = rememberCoroutineScope()
+    var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    message?.let { (text, isError) -> FormMessage(text, isError) }
+    SecondaryButton("Add demo data (debug)", onClick = {
+        scope.launch {
+            message = try {
+                seeder.seed(uid)
+                "Demo readings and activity added." to false
+            } catch (e: Exception) {
+                e.toUserMessage() to true
+            }
+        }
+    })
+}

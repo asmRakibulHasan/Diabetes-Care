@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,11 +18,19 @@ import com.example.diabetescare.ui.components.SecondaryButton
 import com.example.diabetescare.ui.theme.Background
 import com.example.diabetescare.ui.theme.TextSecondary
 
-/** Temporary landing screen after sign-in; replaced by Home / Doctor dashboard in later phases. */
+/**
+ * Temporary signed-in screen: the doctor dashboard and the patient Profile tab use it until
+ * they are built. [extra] holds screen-specific controls (e.g. the debug demo-data button).
+ */
 @Composable
-fun PlaceholderHomeScreen(title: String, email: String?, onSignOut: () -> Unit) {
+fun PlaceholderHomeScreen(
+    title: String,
+    email: String?,
+    onSignOut: () -> Unit,
+    extra: @Composable () -> Unit = {},
+) {
     Column(
-        Modifier.fillMaxSize().background(Background).systemBarsPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(Background).statusBarsPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         DiaCareLogo()
@@ -31,6 +39,7 @@ fun PlaceholderHomeScreen(title: String, email: String?, onSignOut: () -> Unit) 
         Text("Signed in as ${email.orEmpty()}", style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
         Text("This screen is coming in the next phase.", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         Spacer(Modifier.weight(1f))
+        extra()
         SecondaryButton("Log out", onClick = onSignOut)
     }
 }

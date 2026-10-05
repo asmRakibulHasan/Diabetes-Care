@@ -34,3 +34,15 @@ val WarnDot = Color(0xFFF5A623)
 val BadFg = Color(0xFFB4232A)
 val BadTint = Color(0xFFFDECEC)
 val BadDot = Color(0xFFE5484D)
+
+// Range bar
+val RangeTrack = Color(0xFFEDF0F4)
+val RangeBand = Color(0xFFC4E8D6)
+
+// Neutral chip (e.g. "Pending")
+val NeutralTint = Color(0xFFF1F4F8)
+val NeutralFg = Color(0xFF44546F)
+
+// Bottom navigation
+val NavPill = Color(0xFFE8EFFD)
+val NavBorder = Color(0xFFE7EBF1)

@@ -31,9 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.diabetescare.ui.theme.CardBorder
@@ -84,9 +86,9 @@ fun RoleCard(
 }
 
 @Composable
-fun IconTile(icon: ImageVector, modifier: Modifier = Modifier) {
+fun IconTile(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     Box(
-        modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(PrimaryTint),
+        modifier.size(size).clip(RoundedCornerShape(12.dp)).background(PrimaryTint),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(22.dp))
@@ -214,14 +216,18 @@ fun DaySwitchRow(
     }
 }
 
-/** White card with the design's hairline outline. */
+/** White card with the design's hairline outline. Pass [onClick] to make the whole card a button. */
 @Composable
-fun DcCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = Surface,
-        border = BorderStroke(1.dp, Color(0x0F172B4D)),
-        content = content,
-    )
+fun DcCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.medium,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val border = BorderStroke(1.dp, Color(0x0F172B4D))
+    if (onClick != null) {
+        Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = Surface, border = border, content = content)
+    } else {
+        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = Surface, border = border, content = content)
+    }
 }

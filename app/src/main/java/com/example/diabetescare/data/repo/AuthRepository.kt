@@ -44,7 +44,11 @@ class AuthRepository(
     }
 
     suspend fun registerPatient(name: String, email: String, password: String, profile: PatientProfile) =
-        register(name, email, password, UserRole.PATIENT) { uid -> set(db.collection(PATIENTS).document(uid), profile) }
+        register(name, email, password, UserRole.PATIENT) { uid ->
+            val patient = db.collection(PATIENTS).document(uid)
+            set(patient, profile)
+            PatientRepository.DEFAULT_REMINDERS.forEach { set(patient.collection("reminders").document(), it) }
+        }
 
     suspend fun registerDoctor(email: String, password: String, profile: DoctorProfile) =
         register(profile.name, email, password, UserRole.DOCTOR) { uid -> set(db.collection(DOCTORS).document(uid), profile) }

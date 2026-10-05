@@ -72,3 +72,43 @@ data class DoctorProfile(
     val endHour: Int = 17,
     val slotMinutes: Int = 90,
 )
+
+enum class ReadingType(val label: String) {
+    FASTING("Fasting"), BEFORE_MEAL("Before meal"), AFTER_MEAL("After meal"), BEDTIME("Bedtime")
+}
+
+enum class AppointmentStatus(val label: String) {
+    PENDING("Pending"), APPROVED("Confirmed"), DECLINED("Declined"), CANCELLED("Cancelled")
+}
+
+// The models below are read from Firestore by hand (see PatientRepository) so they can stay immutable.
+
+data class GlucoseReading(
+    val id: String,
+    val value: Int,
+    val type: ReadingType,
+    val takenAt: Date,
+    val note: String? = null,
+)
+
+/** `patients/{uid}/activity/{yyyy-MM-dd}` — one document per day. */
+data class DailyActivity(val water: Int = 0, val steps: Int = 0, val activeMin: Int = 0)
+
+/** `patients/{uid}/reminders/{id}` — a daily glucose check. */
+data class Reminder(
+    val id: String,
+    val name: String,
+    val hour: Int,
+    val minute: Int,
+    val readingType: ReadingType,
+    val enabled: Boolean,
+)
+
+/** `appointments/{id}`. */
+data class Appointment(
+    val id: String,
+    val doctorId: String,
+    val doctorName: String,
+    val startAt: Date,
+    val status: AppointmentStatus,
+)

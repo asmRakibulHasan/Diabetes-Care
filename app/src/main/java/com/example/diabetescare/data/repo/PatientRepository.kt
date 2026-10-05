@@ -1,0 +1,113 @@
+package com.example.diabetescare.data.repo
+
+import com.example.diabetescare.data.model.Appointment
+import com.example.diabetescare.data.model.AppointmentStatus
+import com.example.diabetescare.data.model.DailyActivity
+import com.example.diabetescare.data.model.GlucoseReading
+import com.example.diabetescare.data.model.PatientProfile
+import com.example.diabetescare.data.model.ReadingType
+import com.example.diabetescare.data.model.Reminder
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+class PatientRepository(private val db: FirebaseFirestore) {
+
+    private fun patient(uid: String) = db.collection("patients").document(uid)
+
+    fun observeName(uid: String): Flow<String> =
+        db.collection("users").document(uid).snapshots().map { it.getString("name").orEmpty() }
+
+    fun observeProfile(uid: String): Flow<PatientProfile> =
+        patient(uid).snapshots().map { it.toPatientProfile() }
+
+    fun observeLatestReading(uid: String): Flow<GlucoseReading?> =
+        patient(uid).collection("readings")
+            .orderBy("takenAt", Query.Direction.DESCENDING)
+            .limit(1)
+            .snapshots()
+            .map { snap -> snap.documents.firstOrNull()?.toReading() }
+
+    fun observeActivity(uid: String, date: LocalDate): Flow<DailyActivity> =
+        patient(uid).collection("activity").document(dayKey(date)).snapshots().map {
+            DailyActivity(
+                water = it.getLong("water")?.toInt() ?: 0,
+                steps = it.getLong("steps")?.toInt() ?: 0,
+                activeMin = it.getLong("activeMin")?.toInt() ?: 0,
+            )
+        }
+
+    fun observeReminders(uid: String): Flow<List<Reminder>> =
+        patient(uid).collection("reminders").snapshots().map { snap ->
+            snap.documents.mapNotNull { d ->
+                Reminder(
+                    id = d.id,
+                    name = d.getString("name") ?: return@mapNotNull null,
+                    hour = d.getLong("hour")?.toInt() ?: return@mapNotNull null,
+                    minute = d.getLong("minute")?.toInt() ?: 0,
+                    readingType = enumOr(d.getString("readingType"), ReadingType.FASTING),
+                    enabled = d.getBoolean("enabled") ?: false,
+                )
+            }
+        }
+
+    /** The patient's appointments (all statuses), soonest first. */
+    fun observeAppointments(uid: String): Flow<List<Appointment>> =
+        db.collection("appointments").whereEqualTo("patientId", uid).snapshots().map { snap ->
+            snap.documents.mapNotNull { d ->
+                Appointment(
+                    id = d.id,
+                    doctorId = d.getString("doctorId") ?: return@mapNotNull null,
+                    doctorName = d.getString("doctorName").orEmpty(),
+                    startAt = d.getTimestamp("startAt")?.toDate() ?: return@mapNotNull null,
+                    status = enumOr(d.getString("status"), AppointmentStatus.PENDING),
+                )
+            }.sortedBy { it.startAt }
+        }
+
+    companion object {
+        private val DAY_KEY = DateTimeFormatter.ISO_LOCAL_DATE
+
+        /** Document id for a day's activity, e.g. "2026-10-06". */
+        fun dayKey(date: LocalDate): String = date.format(DAY_KEY)
+
+        /** Reminders every new patient starts with (matches the Reminders design). */
+        val DEFAULT_REMINDERS = listOf(
+            mapOf("name" to "Morning check", "hour" to 7, "minute" to 0, "readingType" to ReadingType.FASTING.name, "enabled" to true),
+            mapOf("name" to "Evening check", "hour" to 20, "minute" to 30, "readingType" to ReadingType.AFTER_MEAL.name, "enabled" to true),
+            mapOf("name" to "Bedtime check", "hour" to 22, "minute" to 30, "readingType" to ReadingType.BEDTIME.name, "enabled" to false),
+        )
+    }
+}
+
+private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
+    name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
+
+private fun DocumentSnapshot.toReading(): GlucoseReading? {
+    val value = getLong("value")?.toInt() ?: return null
+    val takenAt = getTimestamp("takenAt")?.toDate() ?: return null
+    return GlucoseReading(id, value, enumOr(getString("type"), ReadingType.FASTING), takenAt, getString("note"))
+}
+
+private fun DocumentSnapshot.toPatientProfile(): PatientProfile {
+    val defaults = PatientProfile()
+    return PatientProfile(
+        age = getLong("age")?.toInt() ?: defaults.age,
+        gender = getString("gender"),
+        diabetesType = getString("diabetesType") ?: defaults.diabetesType,
+        hba1c = getDouble("hba1c"),
+        medication = getString("medication"),
+        targetLow = getLong("targetLow")?.toInt() ?: defaults.targetLow,
+        targetHigh = getLong("targetHigh")?.toInt() ?: defaults.targetHigh,
+        goalWater = getLong("goalWater")?.toInt() ?: defaults.goalWater,
+        goalSteps = getLong("goalSteps")?.toInt() ?: defaults.goalSteps,
+        goalActiveMin = getLong("goalActiveMin")?.toInt() ?: defaults.goalActiveMin,
+        shareWithDoctors = getBoolean("shareWithDoctors") ?: false,
+        doctorIds = (get("doctorIds") as? List<*>).orEmpty().filterIsInstance<String>(),
+    )
+}
