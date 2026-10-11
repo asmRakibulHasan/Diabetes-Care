@@ -3,20 +3,20 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-12 (Doctor dashboard)
+Last updated: 2026-10-12 (status review after Doctor dashboard)
 
 ## Phases
 
 | Phase | Status | Notes |
 |---|---|---|
 | 0 Setup | Done | Firebase (Auth + Firestore), Gradle, theme, `AppContainer` |
-| 1 Components | Done | Buttons, text field, chips, segmented control, switch row, cards, status pill, range bar, bottom bar |
+| 1 Components | Done | Buttons, text field, chips, segmented control, switch row, cards, status pill, range bar, bottom bar; later added stepper, initials avatar, line chart, number dialog |
 | 2 Auth | Done | Welcome, Sign in, patient and doctor sign-up, role check, password reset, auto sign-in, log out |
 | 3 Patient logging | Done | Home, Log glucose, Result, Meal & activity |
 | 4 Tracking | Done | History, Reminders & goals, daily reminder notifications |
 | 5 Doctors & booking | Done | Find a doctor, Doctor profile (booking), Request sent (live status, cancel) |
 | 6 Doctor side | In progress | Dashboard done; Appointments, Patient details/locked, Doctor account next |
-| 7 Privacy | Partly done | Security rules written and published; Profile sharing toggle not built |
+| 7 Privacy | Partly done | Security rules written and published (incl. booked slots); Profile & privacy tab with the sharing toggle not built |
 | 8 AI assistant | Not started | |
 | 9 Polish | Not started | |
 
@@ -64,7 +64,7 @@ Last updated: 2026-10-12 (Doctor dashboard)
 - Sign-in uses email only (phone sign-in costs money on Firebase).
 - Doctor specialization is a fixed dropdown, so "Find a doctor" filters work.
 - Gender and diabetes type start unselected; tapping the chosen gender again clears it.
-- Doctor working hours are fixed at 9 AM – 5 PM at sign-up; editing comes with the doctor profile screen.
+- Doctor working hours are fixed at 9 AM – 5 PM at sign-up; editing hours comes with the Doctor account screen (16).
 - Home: no notification bell (no notifications screen in the design); the line under the reading shows its type ("After meal").
 - "Log meal" on Home opens the Log tab on its "Meal & activity" segment.
 - Result: the design's button labels exist in its data but aren't drawn; built as primary button + two secondary buttons per the design spec. System Back acts like Close (goes Home).
@@ -84,11 +84,42 @@ Last updated: 2026-10-12 (Doctor dashboard)
 
 `patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard). Passwords are not stored in the repo.
 
+## Remaining work
+
+### Phase 6 — Doctor side
+- **Appointments tab** (not in the design): all of the doctor's appointments, Upcoming / Past, grouped by date, with Approve / Decline on pending ones.
+- **Patient details (15):** header (initials, name, diabetes type, "Data access allowed", appointment time); Latest / 7-day average / HbA1c; trend chart 7D / 30D / 90D (reuse `GlucoseLineChart` and `Stats`); recent readings; lifestyle (meals, water / steps / active vs goals).
+- **Data not shared (15b):** shown instead of details when the rules refuse access.
+- **Doctor account (16):** professional details (licence, experience, clinic, address), working hours with Edit, Settings rows (placeholders), Log out.
+
+### Phase 7 — Privacy
+- **Profile & privacy tab (12):** avatar, name, email, Edit; health profile (type, medication, HbA1c, targets) with an edit sheet; **Share health data** radio (Private / Share with my doctors) writing `shareWithDoctors`; "Shared with Dr. …" list from `doctorIds`; Log out. Keep the debug demo-data button.
+- Test access both ways on a device: a doctor sees a sharing patient's data, not a private or unlinked one.
+
+### Phase 8 — AI assistant
+- Add Firebase AI Logic (Gemini Developer API, free tier); enable it in the console.
+- Assistant screen (09): chat bubbles, input, permanent disclaimer, "Uses your readings, meals and goals"; a context block from the last 7 days; in-memory chat only; friendly error when the free tier is busy. "Ask AI" on Home and Result already open it.
+
+### Phase 9 — Polish
+- Review empty / loading / error / offline states on every screen.
+- App icon; demo run end to end on a real phone.
+- Check the number keyboard appears on a real phone (the emulator showed letters for number fields).
+- Fix the greeting saying "Good evening" between midnight and 5 AM.
+- Accessibility pass (TalkBack labels, touch targets, font scaling).
+
+### Known gaps (decide whether to fix)
+- One-off "Remind me in 2 hours / 15 minutes" alarms are lost if the phone restarts first (daily reminders survive).
+- Pending requests whose time has passed are never answered and simply drop off both dashboards; could be marked "Expired".
+- "Next available" on Find a doctor doesn't subtract booked slots.
+- Doctor ratings: no reviews feature, so every doctor shows "New".
+- Doctor licence verification is out of scope (anyone can sign up as a doctor).
+- `USE_EXACT_ALARM` would need justifying under Google Play policy if the app were published.
+
 ## Next up
 
-1. Phase 6: Appointments tab, Patient details / Data not shared, Doctor account.
-2. Phase 7: Profile & privacy tab (share toggle), which Patient details depends on.
-3. More doctor accounts for testing filters (only `doctor.test@diacare.dev` exists).
+1. Phase 7 Profile & privacy tab first, so Patient details can be tested with a sharing patient.
+2. Phase 6: Patient details / Data not shared, Appointments tab, Doctor account.
+3. Phase 8 AI assistant, then Phase 9 polish.
 
 ## Open questions
 
