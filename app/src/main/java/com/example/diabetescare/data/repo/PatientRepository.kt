@@ -1,7 +1,6 @@
 package com.example.diabetescare.data.repo
 
 import com.example.diabetescare.data.model.Appointment
-import com.example.diabetescare.data.model.AppointmentStatus
 import com.example.diabetescare.data.model.DailyActivity
 import com.example.diabetescare.data.model.GlucoseReading
 import com.example.diabetescare.data.model.MealType
@@ -136,15 +135,7 @@ class PatientRepository(private val db: FirebaseFirestore) {
     /** The patient's appointments (all statuses), soonest first. */
     fun observeAppointments(uid: String): Flow<List<Appointment>> =
         db.collection("appointments").whereEqualTo("patientId", uid).snapshots().map { snap ->
-            snap.documents.mapNotNull { d ->
-                Appointment(
-                    id = d.id,
-                    doctorId = d.getString("doctorId") ?: return@mapNotNull null,
-                    doctorName = d.getString("doctorName").orEmpty(),
-                    startAt = d.getTimestamp("startAt")?.toDate() ?: return@mapNotNull null,
-                    status = enumOr(d.getString("status"), AppointmentStatus.PENDING),
-                )
-            }.sortedBy { it.startAt }
+            snap.documents.mapNotNull { it.toAppointment() }.sortedBy { it.startAt }
         }
 
     companion object {
@@ -173,7 +164,7 @@ private suspend fun Task<Void>.awaitBriefly() {
 private fun Reminder.toMap() =
     mapOf("name" to name, "hour" to hour, "minute" to minute, "readingType" to readingType.name, "enabled" to enabled)
 
-private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
+internal inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
     name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
 
 private fun DocumentSnapshot.toReading(): GlucoseReading? {

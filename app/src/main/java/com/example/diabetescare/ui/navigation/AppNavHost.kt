@@ -32,6 +32,8 @@ import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.patient.PatientNavigator
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileScreen
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileViewModel
+import com.example.diabetescare.ui.patient.doctors.RequestSentScreen
+import com.example.diabetescare.ui.patient.doctors.RequestSentViewModel
 import com.example.diabetescare.ui.patient.history.HistoryScreen
 import com.example.diabetescare.ui.patient.history.HistoryViewModel
 import com.example.diabetescare.ui.patient.reminders.RemindersScreen
@@ -127,6 +129,7 @@ fun AppNavHost(openLog: Boolean = false) {
                         assistant = { navController.navigate(Assistant) },
                         readingResult = { navController.navigate(ReadingResult(it)) },
                         doctorProfile = { navController.navigate(DoctorDetail(it)) },
+                        appointment = { navController.navigate(RequestSent(it)) },
                         signOut = signOut,
                     ),
                     tabRequest = tabRequest?.let(PatientTab::valueOf),
@@ -165,7 +168,16 @@ fun AppNavHost(openLog: Boolean = false) {
                 onRequested = { id -> navController.navigate(RequestSent(id)) { popUpTo<DoctorDetail> { inclusive = true } } },
             )
         }
-        composable<RequestSent> { ComingSoonScreen("Appointment request sent", onBack = { navController.popBackStack() }) }
+        composable<RequestSent> { entry ->
+            val appointmentId = entry.toRoute<RequestSent>().appointmentId
+            RequestSentScreen(
+                appViewModel { RequestSentViewModel(it.appointmentRepository, appointmentId) },
+                onHome = { navController.openPatientTab(PatientTab.HOME) },
+                onChooseAnotherTime = { doctorId ->
+                    navController.navigate(DoctorDetail(doctorId)) { popUpTo<RequestSent> { inclusive = true } }
+                },
+            )
+        }
         composable<Assistant> { ComingSoonScreen("Diabetes Assistant", onBack = { navController.popBackStack() }) }
         composable<DoctorHome> {
             PlaceholderHomeScreen("Doctor dashboard", auth.currentEmail, onSignOut = signOut)

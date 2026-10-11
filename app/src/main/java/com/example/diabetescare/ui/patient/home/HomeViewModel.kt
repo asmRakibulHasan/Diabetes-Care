@@ -3,7 +3,6 @@ package com.example.diabetescare.ui.patient.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.diabetescare.data.model.Appointment
-import com.example.diabetescare.data.model.AppointmentStatus
 import com.example.diabetescare.data.model.DailyActivity
 import com.example.diabetescare.data.model.GlucoseReading
 import com.example.diabetescare.data.model.PatientProfile
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.LocalTime
-import java.util.Date
 
 data class HomeUiState(
     val loading: Boolean = true,
@@ -40,7 +38,6 @@ class HomeViewModel(repo: PatientRepository, uid: String) : ViewModel() {
         repo.observeActivity(uid, LocalDate.now()),
         combine(repo.observeReminders(uid), repo.observeAppointments(uid)) { r, a -> r to a },
     ) { name, profile, latest, activity, (reminders, appointments) ->
-        val now = Date()
         HomeUiState(
             loading = false,
             firstName = name.substringBefore(' '),
@@ -48,9 +45,7 @@ class HomeViewModel(repo: PatientRepository, uid: String) : ViewModel() {
             latest = latest,
             activity = activity,
             nextCheck = nextCheck(reminders, LocalTime.now()),
-            appointment = appointments.firstOrNull {
-                it.startAt.after(now) && (it.status == AppointmentStatus.PENDING || it.status == AppointmentStatus.APPROVED)
-            },
+            appointment = appointments.firstOrNull { it.isUpcoming() },
         )
     }
         .catch { emit(HomeUiState(loading = false, error = it.toUserMessage())) }

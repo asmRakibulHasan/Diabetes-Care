@@ -72,6 +72,7 @@ data class PatientNavigator(
     val assistant: () -> Unit,
     val readingResult: (readingId: String) -> Unit,
     val doctorProfile: (doctorId: String) -> Unit,
+    val appointment: (appointmentId: String) -> Unit,
     val signOut: () -> Unit,
 )
 
@@ -122,7 +123,7 @@ fun PatientShell(
                         bookDoctor = { tabNav.switchTab(DoctorsTab) },
                         viewHistory = navigator.history,
                         editGoals = navigator.reminders,
-                        openAppointment = { tabNav.switchTab(DoctorsTab) },
+                        openAppointment = { navigator.appointment(it.id) },
                     ),
                 )
             }

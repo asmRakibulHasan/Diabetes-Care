@@ -1,12 +1,17 @@
 package com.example.diabetescare.data.repo
 
+import com.example.diabetescare.data.model.Appointment
 import com.example.diabetescare.data.model.AppointmentStatus
 import com.example.diabetescare.data.model.DoctorProfile
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Date
@@ -58,7 +63,32 @@ class AppointmentRepository(private val db: FirebaseFirestore) {
         return appointment.id
     }
 
+    /** One appointment, live (the doctor's reply shows up as it happens); null if it's gone. */
+    fun observe(appointmentId: String): Flow<Appointment?> =
+        db.collection("appointments").document(appointmentId).snapshots().map { it.toAppointment() }
+
+    /** Cancels the appointment and frees its slot for other patients. */
+    suspend fun cancel(appointment: Appointment) {
+        val commit = db.batch()
+            .update(db.collection("appointments").document(appointment.id), "status", AppointmentStatus.CANCELLED.name)
+            .delete(db.collection("doctors").document(appointment.doctorId).collection("bookedSlots").document(appointment.startAt.time.toString()))
+            .commit()
+        withTimeoutOrNull(SERVER_WAIT_MS) { commit.await(); true } ?: throw RequestQueuedException()
+    }
+
     private companion object {
         const val SERVER_WAIT_MS = 15_000L
     }
+}
+
+internal fun DocumentSnapshot.toAppointment(): Appointment? {
+    return Appointment(
+        id = id,
+        doctorId = getString("doctorId") ?: return null,
+        doctorName = getString("doctorName").orEmpty(),
+        startAt = getTimestamp("startAt")?.toDate() ?: return null,
+        status = enumOr(getString("status"), AppointmentStatus.PENDING),
+        specialization = getString("specialization").orEmpty(),
+        clinicName = getString("clinicName").orEmpty(),
+    )
 }

@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-12 (Doctor profile and booking)
+Last updated: 2026-10-12 (Request sent)
 
 ## Phases
 
@@ -14,7 +14,7 @@ Last updated: 2026-10-12 (Doctor profile and booking)
 | 2 Auth | Done | Welcome, Sign in, patient and doctor sign-up, role check, password reset, auto sign-in, log out |
 | 3 Patient logging | Done | Home, Log glucose, Result, Meal & activity |
 | 4 Tracking | Done | History, Reminders & goals, daily reminder notifications |
-| 5 Doctors & booking | In progress | Find a doctor and Doctor profile (booking) done; Request sent next |
+| 5 Doctors & booking | Done | Find a doctor, Doctor profile (booking), Request sent (live status, cancel) |
 | 6 Doctor side | Not started | Dashboard, Appointments, Patient details/locked, Doctor account |
 | 7 Privacy | Partly done | Security rules written and published; Profile sharing toggle not built |
 | 8 AI assistant | Not started | |
@@ -37,7 +37,7 @@ Last updated: 2026-10-12 (Doctor profile and booking)
 | 09 | Assistant | Placeholder |
 | 10 | Find a doctor | Done (Doctors tab) |
 | 11 | Doctor profile | Done |
-| 11b | Request sent | Placeholder (opens after booking) |
+| 11b | Request sent | Done (also opened from Home's appointment card) |
 | 12 | Profile & privacy | Placeholder (Log out + debug demo data) |
 | 14 | Doctor dashboard | Placeholder (Log out) |
 | 15 | Patient details | Not started |
@@ -47,7 +47,7 @@ Last updated: 2026-10-12 (Doctor profile and booking)
 
 ## Built so far (beyond screens)
 
-- **Data:** `AuthRepository`, `DoctorRepository` (all doctors, one doctor, booked slots), `AppointmentRepository` (request: appointment + booked slot + `doctorIds` in one batch, waits for the server), `PatientRepository` (live Firestore flows for name, profile, latest reading, readings since a date, today's activity, reminders, appointments; `addReading`, `addMeal`, `setActivity`, `saveRemindersAndGoals` (one batch) wait at most 3 s for the server, so offline saves don't hang).
+- **Data:** `AuthRepository`, `DoctorRepository` (all doctors, one doctor, booked slots), `AppointmentRepository` (request: appointment + booked slot + `doctorIds` in one batch, waits for the server; observe one appointment live; cancel: status + free the slot in one batch), `PatientRepository` (live Firestore flows for name, profile, latest reading, readings since a date, today's activity, reminders, appointments; `addReading`, `addMeal`, `setActivity`, `saveRemindersAndGoals` (one batch) wait at most 3 s for the server, so offline saves don't hang).
 - **Logic:** `GlucoseClassifier` (critical < 54 or > 250 mg/dL), next-reminder logic, date formatting, `Stats` (daily/weekly buckets, average/high/low, readings by day), `Slots` (a doctor's slot times, open slots on a day, next available day).
 - **Theme:** dialogs, date and time pickers use white and brand blue (no Material purple tints); default text colour is the design navy (#172B4D) everywhere, including auth screens.
 - **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback), `ReminderReceiver` (notification channel "Glucose checks"; queues a daily reminder's next day; tap opens Log glucose) and `BootReceiver` (reschedules after reboot from a local copy). While a patient is signed in, the patient shell keeps the daily alarms in step with Firestore reminders; log out cancels them. One-off "Remind me in 2 hours / 15 minutes" alarms use the same receiver, but aren't stored, so a reboot drops them.
@@ -57,7 +57,7 @@ Last updated: 2026-10-12 (Doctor profile and booking)
 - **Defaults:** new patients get 3 reminders (7:00 AM fasting, 8:30 PM after dinner, 10:30 PM bedtime off).
 - **Security rules:** `firestore.rules` (last published 2026-10-12). Adds `doctors/{id}/bookedSlots/{startMillis}`: public taken times with no patient details; created only in the same batch as the matching appointment, never overwritten (so a second request for a time fails), deleted by the doctor or the booking patient. Creating an appointment requires its slot.
 - **Debug only:** "Add demo data" on the Profile tab fills an account with 30 days of readings (3 a day, a few highs and lows) and today's activity. Demo readings have fixed ids, so pressing it again overwrites instead of duplicating.
-- **Tests:** 35 unit tests (validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
+- **Tests:** 36 unit tests (upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
 
 ## Differences from the design
 
@@ -75,6 +75,7 @@ Last updated: 2026-10-12 (Doctor profile and booking)
 - History: days without readings leave a gap in the chart line rather than joining across it. The y-axis is 40–260 as designed but stretches if an average falls outside. 90-day labels are the months the range covers. Readings aren't tappable (no design for it).
 - Reminders & goals: tap a reminder to change its time and reading type or delete it; "Add reminder" uses the same dialog (clock dial + type chips). Names follow the time ("Morning / Afternoon / Evening / Bedtime check"). Changes are a draft until "Save changes"; Back with unsaved changes asks to discard. Target range must be From 50–150, To 100–300 and From < To. Goal limits: water 1–30, steps 500–50,000, active 5–300 minutes.
 - Find a doctor: search matches name, specialization or clinic. Ratings show "New" (no reviews feature). "Next available" is the first working day in the next 2 weeks with a slot still ahead (it doesn't subtract booked slots).
+- Request sent: follows the appointment live, so the title, message and status chip change when the doctor approves or declines ("Awaiting confirmation" / "Confirmed" / "Declined" / "Cancelled"). The design's "We'll notify you" became "Their reply will show here and on Home" (no push notifications). Added "Cancel appointment" (with a confirm dialog; frees the slot) and, when declined, "Choose another time". Back acts like Close (goes Home). Approved/declined looks were not seen on a device yet: they need the doctor side.
 - Doctor profile: shows the clinic address under its name. Dates are the next 5 working days with times left (design shows a Mon–Fri row); booked times are hidden; no time is preselected. If someone books the same time first, the request fails with "Someone just booked that time". Offline, the request is queued by Firestore and the app says so.
 - Log glucose: reading type starts unselected and must be chosen (design shows "After meal" preselected); future dates and times are blocked; notes are capped at 200 characters.
 
@@ -84,8 +85,8 @@ Last updated: 2026-10-12 (Doctor profile and booking)
 
 ## Next up
 
-1. Request sent screen (live status); Home's appointment card then links to it.
-2. Patient cancel (frees the slot) can come with Request sent or the Profile tab.
+1. Phase 6: Doctor dashboard (new requests with Approve/Decline, today's schedule), then Appointments, Patient details/locked, Doctor account.
+2. Phase 7: Profile & privacy tab (share toggle), which Patient details depends on.
 3. More doctor accounts for testing filters (only `doctor.test@diacare.dev` exists).
 
 ## Open questions

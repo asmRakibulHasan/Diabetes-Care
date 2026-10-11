@@ -121,11 +121,17 @@ data class Reminder(
     val enabled: Boolean,
 )
 
-/** `appointments/{id}`. */
+/** `appointments/{id}`. Doctor details are copied in at booking so lists need no extra reads. */
 data class Appointment(
     val id: String,
     val doctorId: String,
     val doctorName: String,
     val startAt: Date,
     val status: AppointmentStatus,
-)
+    val specialization: String = "",
+    val clinicName: String = "",
+) {
+    /** Still worth showing as "coming up": in the future and not declined or cancelled. */
+    fun isUpcoming(now: Date = Date()): Boolean =
+        startAt.after(now) && (status == AppointmentStatus.PENDING || status == AppointmentStatus.APPROVED)
+}
