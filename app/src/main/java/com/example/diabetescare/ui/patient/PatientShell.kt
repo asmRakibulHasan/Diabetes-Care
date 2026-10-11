@@ -50,6 +50,7 @@ import com.example.diabetescare.ui.patient.log.LogGlucoseViewModel
 import com.example.diabetescare.ui.patient.log.LogScreen
 import com.example.diabetescare.ui.patient.log.LogSegment
 import com.example.diabetescare.ui.patient.log.MealActivityViewModel
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /** The shell's tabs, in bottom-bar order. Pages outside the shell use this to ask for one. */
@@ -86,8 +87,16 @@ fun PatientShell(
 ) {
     val tabNav = rememberNavController()
     var logSegment by rememberSaveable { mutableStateOf(LogSegment.GLUCOSE) }
+    // Keep the phone's daily alarms in step with the reminders saved in Firestore.
+    val container = (LocalContext.current.applicationContext as DiaCareApp).container
+    LaunchedEffect(uid) {
+        container.patientRepository.observeReminders(uid)
+            .catch { /* keep the alarms already scheduled */ }
+            .collect { container.reminderScheduler.syncDaily(it) }
+    }
     LaunchedEffect(tabRequest) {
         if (tabRequest != null) {
+            if (tabRequest == PatientTab.LOG) logSegment = LogSegment.GLUCOSE
             tabNav.switchTab(tabs[tabRequest.ordinal])
             onTabRequestHandled()
         }

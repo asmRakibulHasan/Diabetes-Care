@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-12 (Glucose history)
+Last updated: 2026-10-12 (Reminders & goals)
 
 ## Phases
 
@@ -13,7 +13,7 @@ Last updated: 2026-10-12 (Glucose history)
 | 1 Components | Done | Buttons, text field, chips, segmented control, switch row, cards, status pill, range bar, bottom bar |
 | 2 Auth | Done | Welcome, Sign in, patient and doctor sign-up, role check, password reset, auto sign-in, log out |
 | 3 Patient logging | Done | Home, Log glucose, Result, Meal & activity |
-| 4 Tracking | In progress | History done; Reminders & goals and daily reminder alarms next (one-off "check again" alarms already work) |
+| 4 Tracking | Done | History, Reminders & goals, daily reminder notifications |
 | 5 Doctors & booking | Not started | Find a doctor, Doctor profile, Request sent |
 | 6 Doctor side | Not started | Dashboard, Appointments, Patient details/locked, Doctor account |
 | 7 Privacy | Partly done | Security rules written and published; Profile sharing toggle not built |
@@ -32,7 +32,7 @@ Last updated: 2026-10-12 (Glucose history)
 | 04 | Log glucose | Done (Log tab, "Glucose" segment) |
 | 05a–d | Result (in range, high, low, needs attention) | Done |
 | 06 | Glucose history | Done |
-| 07 | Reminders & goals | Placeholder |
+| 07 | Reminders & goals | Done |
 | 08 | Meal & activity | Done (Log tab, "Meal & activity" segment) |
 | 09 | Assistant | Placeholder |
 | 10 | Find a doctor | Placeholder (Doctors tab) |
@@ -47,16 +47,16 @@ Last updated: 2026-10-12 (Glucose history)
 
 ## Built so far (beyond screens)
 
-- **Data:** `AuthRepository`, `PatientRepository` (live Firestore flows for name, profile, latest reading, readings since a date, today's activity, reminders, appointments; `addReading`, `addMeal`, `setActivity` wait at most 3 s for the server, so offline saves don't hang).
+- **Data:** `AuthRepository`, `PatientRepository` (live Firestore flows for name, profile, latest reading, readings since a date, today's activity, reminders, appointments; `addReading`, `addMeal`, `setActivity`, `saveRemindersAndGoals` (one batch) wait at most 3 s for the server, so offline saves don't hang).
 - **Logic:** `GlucoseClassifier` (critical < 54 or > 250 mg/dL), next-reminder logic, date formatting, `Stats` (daily/weekly buckets, average/high/low, readings by day).
 - **Theme:** dialogs, date and time pickers use white and brand blue (no Material purple tints); default text colour is the design navy (#172B4D) everywhere, including auth screens.
-- **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback) and `ReminderReceiver` (notification channel "Glucose checks"; tap opens the app). Used by "Remind me in 2 hours / 15 minutes"; Phase 4 daily reminders and boot rescheduling still to do.
-- **Components:** `StepperRow` (− value +, tap the value to type it), reused later by Reminders & goals; `GlucoseLineChart` (Canvas, target band, gaps for days without readings), reused later by Patient details.
+- **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback), `ReminderReceiver` (notification channel "Glucose checks"; queues a daily reminder's next day; tap opens Log glucose) and `BootReceiver` (reschedules after reboot from a local copy). While a patient is signed in, the patient shell keeps the daily alarms in step with Firestore reminders; log out cancels them. One-off "Remind me in 2 hours / 15 minutes" alarms use the same receiver, but aren't stored, so a reboot drops them.
+- **Components:** `StepperRow` (− value +, tap the value to type it), `NumberInputDialog`, `DcSwitch`; `GlucoseLineChart` (Canvas, target band, gaps for days without readings), reused later by Patient details.
 - **Navigation:** pages above the patient tabs can return to a given tab (`PatientTab`, via the `PatientMain` entry's saved state).
 - **Defaults:** new patients get 3 reminders (7:00 AM fasting, 8:30 PM after dinner, 10:30 PM bedtime off).
 - **Security rules:** `firestore.rules` (published in the Firebase console on 2026-10-06).
 - **Debug only:** "Add demo data" on the Profile tab fills an account with 30 days of readings (3 a day, a few highs and lows) and today's activity. Demo readings have fixed ids, so pressing it again overwrites instead of duplicating.
-- **Tests:** 24 unit tests (validators incl. glucose 20–600, glucose classifier, next check, date labels, result text per state, default meal by time, history stats), all passing.
+- **Tests:** 28 unit tests (validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time), all passing.
 
 ## Differences from the design
 
@@ -72,6 +72,7 @@ Last updated: 2026-10-12 (Glucose history)
 - Reminders use exact alarms instead of the plan's inexact ones: Android gave inexact alarms up to a 1-hour window, too late for a 15-minute low recheck. `USE_EXACT_ALARM` is fine for this project but would need justifying under Google Play policy if published.
 - Meal & activity: the meal type is preselected by time of day (Breakfast 4–10, Lunch 11–15, Dinner 18–22, otherwise Snack). Saving with no description saves only the activity. Tapping a stepper's number opens a dialog to type it (steps would otherwise take dozens of taps). Save shows "Saved." and goes to Home.
 - History: days without readings leave a gap in the chart line rather than joining across it. The y-axis is 40–260 as designed but stretches if an average falls outside. 90-day labels are the months the range covers. Readings aren't tappable (no design for it).
+- Reminders & goals: tap a reminder to change its time and reading type or delete it; "Add reminder" uses the same dialog (clock dial + type chips). Names follow the time ("Morning / Afternoon / Evening / Bedtime check"). Changes are a draft until "Save changes"; Back with unsaved changes asks to discard. Target range must be From 50–150, To 100–300 and From < To. Goal limits: water 1–30, steps 500–50,000, active 5–300 minutes.
 - Log glucose: reading type starts unselected and must be chosen (design shows "After meal" preselected); future dates and times are blocked; notes are capped at 200 characters.
 
 ## Test accounts (Firebase Auth)
@@ -80,8 +81,8 @@ Last updated: 2026-10-12 (Glucose history)
 
 ## Next up
 
-1. Reminders & goals, reusing `ReminderScheduler` and `StepperRow` (daily alarms, reschedule after reboot).
-2. Phase 5: Find a doctor, Doctor profile, Request sent.
+1. Phase 5: Find a doctor, Doctor profile with time slots, Request sent.
+2. Home's appointment card then links to Request sent.
 
 ## Open questions
 

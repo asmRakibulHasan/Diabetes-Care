@@ -1,5 +1,6 @@
 package com.example.diabetescare.ui.auth
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -47,6 +48,14 @@ class ValidatorsTest {
         assertNull(Validators.years("0"))
         assertNull(Validators.years("70"))
         assertNotNull(Validators.years("71"))
+    }
+
+    @Test fun targetRangeNeedsFromBelowTo() {
+        assertEquals(null to null, Validators.targetRange("70", "180"))
+        assertNotNull(Validators.targetRange("", "180").first)
+        assertNotNull(Validators.targetRange("40", "180").first)
+        assertNotNull(Validators.targetRange("70", "350").second)
+        assertEquals(null to "Must be above From.", Validators.targetRange("140", "120"))
     }
 
     @Test fun glucoseIsWholeNumberWithinMeterRange() {

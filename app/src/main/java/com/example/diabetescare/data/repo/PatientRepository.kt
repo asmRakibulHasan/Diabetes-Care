@@ -101,6 +101,38 @@ class PatientRepository(private val db: FirebaseFirestore) {
             .awaitBriefly()
     }
 
+    /**
+     * Saves the Reminders & goals page in one batch: reminders (an empty id means new),
+     * deleted reminders, the target range and the daily goals.
+     */
+    suspend fun saveRemindersAndGoals(
+        uid: String,
+        reminders: List<Reminder>,
+        deletedIds: Collection<String>,
+        targetLow: Int,
+        targetHigh: Int,
+        goalWater: Int,
+        goalSteps: Int,
+        goalActiveMin: Int,
+    ) {
+        val patient = patient(uid)
+        val collection = patient.collection("reminders")
+        db.batch().apply {
+            reminders.forEach { r ->
+                set(if (r.id.isEmpty()) collection.document() else collection.document(r.id), r.toMap())
+            }
+            deletedIds.forEach { delete(collection.document(it)) }
+            set(
+                patient,
+                mapOf(
+                    "targetLow" to targetLow, "targetHigh" to targetHigh,
+                    "goalWater" to goalWater, "goalSteps" to goalSteps, "goalActiveMin" to goalActiveMin,
+                ),
+                SetOptions.merge(),
+            )
+        }.commit().awaitBriefly()
+    }
+
     /** The patient's appointments (all statuses), soonest first. */
     fun observeAppointments(uid: String): Flow<List<Appointment>> =
         db.collection("appointments").whereEqualTo("patientId", uid).snapshots().map { snap ->
@@ -123,10 +155,10 @@ class PatientRepository(private val db: FirebaseFirestore) {
 
         /** Reminders every new patient starts with (matches the Reminders design). */
         val DEFAULT_REMINDERS = listOf(
-            mapOf("name" to "Morning check", "hour" to 7, "minute" to 0, "readingType" to ReadingType.FASTING.name, "enabled" to true),
-            mapOf("name" to "Evening check", "hour" to 20, "minute" to 30, "readingType" to ReadingType.AFTER_MEAL.name, "enabled" to true),
-            mapOf("name" to "Bedtime check", "hour" to 22, "minute" to 30, "readingType" to ReadingType.BEDTIME.name, "enabled" to false),
-        )
+            Reminder("", "Morning check", 7, 0, ReadingType.FASTING, enabled = true),
+            Reminder("", "Evening check", 20, 30, ReadingType.AFTER_MEAL, enabled = true),
+            Reminder("", "Bedtime check", 22, 30, ReadingType.BEDTIME, enabled = false),
+        ).map { it.toMap() }
     }
 }
 
@@ -137,6 +169,9 @@ class PatientRepository(private val db: FirebaseFirestore) {
 private suspend fun Task<Void>.awaitBriefly() {
     withTimeoutOrNull(3_000L) { await() }
 }
+
+private fun Reminder.toMap() =
+    mapOf("name" to name, "hour" to hour, "minute" to minute, "readingType" to readingType.name, "enabled" to enabled)
 
 private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
     name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default

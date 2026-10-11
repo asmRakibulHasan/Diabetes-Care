@@ -47,6 +47,21 @@ object Validators {
     const val GLUCOSE_MIN = 20
     const val GLUCOSE_MAX = 600
 
+    /**
+     * The patient's target range: From 50–150, To 100–300 mg/dL, and From below To.
+     * Returns the errors for (From, To).
+     */
+    fun targetRange(low: String, high: String): Pair<String?, String?> {
+        fun check(v: String, range: IntRange): String? {
+            val n = v.trim().toIntOrNull() ?: return if (v.isBlank()) "Enter a value." else "Enter a whole number."
+            return if (n in range) null else "Use ${range.first}–${range.last}."
+        }
+        val lowError = check(low, 50..150)
+        val highError = check(high, 100..300)
+            ?: if (lowError == null && high.trim().toInt() <= low.trim().toInt()) "Must be above From." else null
+        return lowError to highError
+    }
+
     fun years(value: String): String? {
         val n = value.trim().toIntOrNull() ?: return if (value.isBlank()) "Enter your years of experience." else "Enter a whole number."
         return if (n in 0..70) null else "Enter a number between 0 and 70."

@@ -13,15 +13,22 @@ import androidx.core.content.getSystemService
 import com.example.diabetescare.MainActivity
 import com.example.diabetescare.R
 
-/** Shows a glucose-check notification when an alarm from [ReminderScheduler] fires. */
+/**
+ * Shows a glucose-check notification when an alarm from [ReminderScheduler] fires, and queues
+ * a daily reminder's next alarm. Tapping the notification opens Log glucose.
+ */
 class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        intent.getStringExtra(EXTRA_DAILY)?.let(ReminderScheduler::decode)?.let { ReminderScheduler(context).scheduleNext(it) }
+
         val id = intent.getIntExtra(EXTRA_ID, 0)
         val open = PendingIntent.getActivity(
             context,
             id,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_LOG, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -48,6 +55,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_ID = "id"
         const val EXTRA_TITLE = "title"
         const val EXTRA_TEXT = "text"
+        const val EXTRA_DAILY = "daily"
 
         /** Creates the notification channel; safe to call on every app start. */
         fun createChannel(context: Context) {

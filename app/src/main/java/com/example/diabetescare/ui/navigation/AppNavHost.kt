@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,8 @@ import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.patient.PatientNavigator
 import com.example.diabetescare.ui.patient.history.HistoryScreen
 import com.example.diabetescare.ui.patient.history.HistoryViewModel
+import com.example.diabetescare.ui.patient.reminders.RemindersScreen
+import com.example.diabetescare.ui.patient.reminders.RemindersViewModel
 import com.example.diabetescare.ui.patient.PatientShell
 import com.example.diabetescare.ui.patient.PatientTab
 import com.example.diabetescare.ui.patient.result.ResultNav
@@ -39,8 +42,9 @@ import com.example.diabetescare.ui.patient.result.ResultViewModel
 import com.example.diabetescare.ui.theme.Background
 
 @Composable
-fun AppNavHost() {
-    val auth = (LocalContext.current.applicationContext as DiaCareApp).container.authRepository
+fun AppNavHost(openLog: Boolean = false) {
+    val container = (LocalContext.current.applicationContext as DiaCareApp).container
+    val auth = container.authRepository
     val navController = rememberNavController()
 
     // Signed-in users skip Welcome. Work out where to start before showing the graph.
@@ -70,6 +74,7 @@ fun AppNavHost() {
         navController.navigateClearingStack(if (role == UserRole.PATIENT) PatientMain else DoctorHome)
     }
     val signOut: () -> Unit = {
+        container.reminderScheduler.cancelAll()
         auth.signOut()
         navController.navigateClearingStack(Welcome)
     }
@@ -100,6 +105,13 @@ fun AppNavHost() {
         }
         composable<PatientMain> { entry ->
             val tabRequest by entry.savedStateHandle.getStateFlow<String?>(TAB_REQUEST, null).collectAsStateWithLifecycle()
+            var openLogPending by rememberSaveable { mutableStateOf(openLog) }
+            LaunchedEffect(openLogPending) {
+                if (openLogPending) {
+                    entry.savedStateHandle[TAB_REQUEST] = PatientTab.LOG.name
+                    openLogPending = false
+                }
+            }
             val uid = auth.currentUserId
             if (uid == null) {
                 LaunchedEffect(Unit) { signOut() }
@@ -123,7 +135,10 @@ fun AppNavHost() {
             val uid = auth.currentUserId ?: return@composable
             HistoryScreen(appViewModel { HistoryViewModel(it.patientRepository, uid) }, onBack = { navController.popBackStack() })
         }
-        composable<Reminders> { ComingSoonScreen("Reminders & goals", onBack = { navController.popBackStack() }) }
+        composable<Reminders> {
+            val uid = auth.currentUserId ?: return@composable
+            RemindersScreen(appViewModel { RemindersViewModel(it.patientRepository, uid) }, onBack = { navController.popBackStack() })
+        }
         composable<ReadingResult> { entry ->
             val uid = auth.currentUserId ?: return@composable
             val readingId = entry.toRoute<ReadingResult>().readingId

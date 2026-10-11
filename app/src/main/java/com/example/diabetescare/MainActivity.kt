@@ -17,10 +17,16 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
+        // A reminder notification asks to open Log glucose; ignore it when restoring after rotation.
+        val openLog = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_LOG, false)
         setContent {
             DiabetesCareTheme {
-                AppNavHost()
+                AppNavHost(openLog = openLog)
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_LOG = "open_log"
     }
 }

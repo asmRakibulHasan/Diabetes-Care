@@ -9,33 +9,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.example.diabetescare.data.model.MealType
 import com.example.diabetescare.ui.auth.FormMessage
 import com.example.diabetescare.ui.components.DcCard
 import com.example.diabetescare.ui.components.DcChoiceChip
+import com.example.diabetescare.ui.components.NumberInputDialog
 import com.example.diabetescare.ui.components.PrimaryButton
 import com.example.diabetescare.ui.components.StepperRow
 import com.example.diabetescare.ui.theme.InputBorder
@@ -142,7 +132,7 @@ fun ColumnScope.MealActivityForm(vm: MealActivityViewModel) {
             ActivityField.STEPS -> a.steps
             ActivityField.ACTIVE -> a.activeMin
         }
-        NumberDialog(field.title, current, field.range, onDismiss = { editing = null }) { v ->
+        NumberInputDialog(field.title, current, field.range, onDismiss = { editing = null }) { v ->
             when (field) {
                 ActivityField.WATER -> vm.setWater(v)
                 ActivityField.STEPS -> vm.setSteps(v)
@@ -150,43 +140,4 @@ fun ColumnScope.MealActivityForm(vm: MealActivityViewModel) {
             }
         }
     }
-}
-
-/** Lets the user type a value instead of tapping + many times (e.g. 4,200 steps). */
-@Composable
-private fun NumberDialog(title: String, initial: Int, range: IntRange, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
-    // Start with the current value selected, so typing replaces it.
-    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        val start = initial.toString()
-        mutableStateOf(TextFieldValue(start, selection = TextRange(0, start.length)))
-    }
-    val text = field.text
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    val value = text.toIntOrNull()
-    val valid = value != null && value in range
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleMedium) },
-        text = {
-            OutlinedTextField(
-                value = field,
-                onValueChange = { v ->
-                    val digits = v.text.filter(Char::isDigit).take(range.last.toString().length)
-                    field = if (digits == v.text) v else TextFieldValue(digits, TextRange(digits.length))
-                },
-                singleLine = true,
-                isError = text.isNotEmpty() && !valid,
-                supportingText = { Text("Between ${range.first} and ${NumberFormat.getIntegerInstance(Locale.US).format(range.last)}") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                shape = MaterialTheme.shapes.small,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Primary, unfocusedBorderColor = InputBorder, cursorColor = Primary),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(value!!); onDismiss() }, enabled = valid) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
 }

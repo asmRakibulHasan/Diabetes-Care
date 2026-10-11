@@ -216,20 +216,27 @@ fun DaySwitchRow(
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = checked,
-                onCheckedChange = null, // the whole row toggles
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = Primary,
-                    checkedThumbColor = Color.White,
-                    uncheckedTrackColor = SwitchOff,
-                    uncheckedThumbColor = Color.White,
-                    uncheckedBorderColor = Color.Transparent,
-                ),
-            )
+            DcSwitch(checked = checked, onCheckedChange = null) // the whole row toggles
         }
         if (showDivider) HorizontalDivider(color = Divider)
     }
+}
+
+/** Switch in the design's colours: blue track when on, grey when off, white thumb. */
+@Composable
+fun DcSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = Primary,
+            checkedThumbColor = Color.White,
+            uncheckedTrackColor = SwitchOff,
+            uncheckedThumbColor = Color.White,
+            uncheckedBorderColor = Color.Transparent,
+        ),
+    )
 }
 
 /** White card with the design's hairline outline. Pass [onClick] to make the whole card a button. */
