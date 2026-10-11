@@ -45,7 +45,6 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -87,17 +86,30 @@ import java.time.ZoneOffset
 data class LogActions(
     val history: () -> Unit,
     val readingSaved: (readingId: String) -> Unit,
+    val mealSaved: () -> Unit,
 )
+
+enum class LogSegment(val label: String) { GLUCOSE("Glucose"), MEAL("Meal & activity") }
 
 /** The Log tab: "Glucose" and "Meal & activity" segments under one header. */
 @Composable
-fun LogScreen(vm: LogGlucoseViewModel, actions: LogActions) {
-    var segment by rememberSaveable { mutableIntStateOf(0) }
-
-    LaunchedEffect(vm.savedId) {
-        vm.savedId?.let {
+fun LogScreen(
+    glucose: LogGlucoseViewModel,
+    meal: MealActivityViewModel,
+    segment: LogSegment,
+    onSegmentChange: (LogSegment) -> Unit,
+    actions: LogActions,
+) {
+    LaunchedEffect(glucose.savedId) {
+        glucose.savedId?.let {
             actions.readingSaved(it)
-            vm.onSavedHandled()
+            glucose.onSavedHandled()
+        }
+    }
+    LaunchedEffect(meal.saved) {
+        if (meal.saved) {
+            actions.mealSaved()
+            meal.onSavedHandled()
         }
     }
 
@@ -119,20 +131,14 @@ fun LogScreen(vm: LogGlucoseViewModel, actions: LogActions) {
             }
         }
         SegmentedControl(
-            options = listOf("Glucose", "Meal & activity"),
-            selectedIndex = segment,
-            onSelect = { segment = it },
+            options = LogSegment.entries.map { it.label },
+            selectedIndex = segment.ordinal,
+            onSelect = { onSegmentChange(LogSegment.entries[it]) },
             modifier = Modifier.padding(horizontal = 20.dp).padding(top = 4.dp),
         )
-        if (segment == 0) {
-            GlucoseForm(vm)
-        } else {
-            Text(
-                "Meal and activity logging is coming next.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondary,
-                modifier = Modifier.padding(20.dp),
-            )
+        when (segment) {
+            LogSegment.GLUCOSE -> GlucoseForm(glucose)
+            LogSegment.MEAL -> MealActivityForm(meal)
         }
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.diabetescare.DiaCareApp
 import com.example.diabetescare.data.model.UserRole
+import com.example.diabetescare.di.appViewModel
 import com.example.diabetescare.ui.auth.DoctorRegisterScreen
 import com.example.diabetescare.ui.auth.PatientRegisterScreen
 import com.example.diabetescare.ui.auth.SignInScreen
@@ -28,6 +30,10 @@ import com.example.diabetescare.ui.home.ComingSoonScreen
 import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.patient.PatientNavigator
 import com.example.diabetescare.ui.patient.PatientShell
+import com.example.diabetescare.ui.patient.PatientTab
+import com.example.diabetescare.ui.patient.result.ResultNav
+import com.example.diabetescare.ui.patient.result.ResultScreen
+import com.example.diabetescare.ui.patient.result.ResultViewModel
 import com.example.diabetescare.ui.theme.Background
 
 @Composable
@@ -90,7 +96,8 @@ fun AppNavHost() {
         composable<DoctorRegister> {
             DoctorRegisterScreen(onBack = { navController.popBackStack() }, onRegistered = { goHome(UserRole.DOCTOR) })
         }
-        composable<PatientMain> {
+        composable<PatientMain> { entry ->
+            val tabRequest by entry.savedStateHandle.getStateFlow<String?>(TAB_REQUEST, null).collectAsStateWithLifecycle()
             val uid = auth.currentUserId
             if (uid == null) {
                 LaunchedEffect(Unit) { signOut() }
@@ -105,17 +112,39 @@ fun AppNavHost() {
                         readingResult = { navController.navigate(ReadingResult(it)) },
                         signOut = signOut,
                     ),
+                    tabRequest = tabRequest?.let(PatientTab::valueOf),
+                    onTabRequestHandled = { entry.savedStateHandle[TAB_REQUEST] = null },
                 )
             }
         }
         composable<History> { ComingSoonScreen("Glucose history", onBack = { navController.popBackStack() }) }
         composable<Reminders> { ComingSoonScreen("Reminders & goals", onBack = { navController.popBackStack() }) }
-        composable<ReadingResult> { ComingSoonScreen("Reading saved", onBack = { navController.popBackStack() }) }
+        composable<ReadingResult> { entry ->
+            val uid = auth.currentUserId ?: return@composable
+            val readingId = entry.toRoute<ReadingResult>().readingId
+            val vm = appViewModel { ResultViewModel(it.patientRepository, it.reminderScheduler, uid, readingId) }
+            ResultScreen(
+                vm,
+                ResultNav(
+                    home = { navController.openPatientTab(PatientTab.HOME) },
+                    findDoctor = { navController.openPatientTab(PatientTab.DOCTORS) },
+                    assistant = { navController.navigate(Assistant) },
+                ),
+            )
+        }
         composable<Assistant> { ComingSoonScreen("Diabetes Assistant", onBack = { navController.popBackStack() }) }
         composable<DoctorHome> {
             PlaceholderHomeScreen("Doctor dashboard", auth.currentEmail, onSignOut = signOut)
         }
     }
+}
+
+private const val TAB_REQUEST = "tabRequest"
+
+/** Close the pages above the patient shell and show [tab]. */
+private fun NavHostController.openPatientTab(tab: PatientTab) {
+    getBackStackEntry<PatientMain>().savedStateHandle[TAB_REQUEST] = tab.name
+    popBackStack<PatientMain>(inclusive = false)
 }
 
 /** Navigate and drop everything behind, so Back can't return to auth screens (or vice versa). */

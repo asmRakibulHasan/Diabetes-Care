@@ -109,8 +109,9 @@ class LogGlucoseViewModel(
         note = ""
     }
 
+    /** Keeps seconds for "now" so two readings in the same minute still sort in the order they were taken. */
     private fun takenAt(): LocalDateTime {
-        val now = LocalDateTime.now().withSecond(0).withNano(0)
+        val now = LocalDateTime.now()
         return LocalDateTime.of(date ?: now.toLocalDate(), time ?: now.toLocalTime())
     }
 

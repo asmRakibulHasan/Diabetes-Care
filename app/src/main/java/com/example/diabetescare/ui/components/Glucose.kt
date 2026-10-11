@@ -65,9 +65,12 @@ fun StatusPill(status: GlucoseStatus, modifier: Modifier = Modifier) {
     }
 }
 
-/** Horizontal scale with the target band and a marker for [value] (Home and Result screens). */
+/**
+ * Horizontal scale with the target band and a marker for [value] (Home and Result screens).
+ * [endLabels] puts "Low" and "High" at the ends instead of the "Target …" caption.
+ */
 @Composable
-fun GlucoseRangeBar(value: Int, targetLow: Int, targetHigh: Int, modifier: Modifier = Modifier) {
+fun GlucoseRangeBar(value: Int, targetLow: Int, targetHigh: Int, modifier: Modifier = Modifier, endLabels: Boolean = false) {
     val status = GlucoseClassifier.classify(value, targetLow, targetHigh)
     val lowPos = GlucoseClassifier.barPosition(targetLow)
     val highPos = GlucoseClassifier.barPosition(targetHigh)
@@ -101,12 +104,17 @@ fun GlucoseRangeBar(value: Int, targetLow: Int, targetHigh: Int, modifier: Modif
             val label = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
             Text("$targetLow", style = label, color = TextSecondary, modifier = Modifier.centeredAt(w * lowPos))
             Text("$targetHigh", style = label, color = TextSecondary, modifier = Modifier.centeredAt(w * highPos))
-            Text(
-                "Target $targetLow–$targetHigh",
-                style = label,
-                color = TextSecondary,
-                modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight(),
-            )
+            if (endLabels) {
+                Text("Low", style = label, color = TextSecondary, modifier = Modifier.align(Alignment.TopStart))
+                Text("High", style = label, color = TextSecondary, modifier = Modifier.align(Alignment.TopEnd))
+            } else {
+                Text(
+                    "Target $targetLow–$targetHigh",
+                    style = label,
+                    color = TextSecondary,
+                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight(),
+                )
+            }
         }
     }
 }

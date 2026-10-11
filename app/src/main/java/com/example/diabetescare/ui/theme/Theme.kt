@@ -1,10 +1,12 @@
 package com.example.diabetescare.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -42,6 +44,8 @@ fun DiabetesCareTheme(content: @Composable () -> Unit) {
         colorScheme = LightColorScheme,
         typography = Typography,
         shapes = DcShapes,
-        content = content,
-    )
+    ) {
+        // Text outside a Surface/Scaffold would otherwise default to black, not the design's navy.
+        CompositionLocalProvider(LocalContentColor provides TextPrimary, content = content)
+    }
 }

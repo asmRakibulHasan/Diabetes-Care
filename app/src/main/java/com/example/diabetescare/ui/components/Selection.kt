@@ -150,6 +150,7 @@ fun SegmentedControl(
 /**
  * Selectable chip. `pill` = rounded 44dp (gender), otherwise a 56dp box (diabetes type).
  * [showCheck] adds a tick before the label when selected (reading type).
+ * [compact] uses smaller text and padding so four chips fit in one row (meal type).
  */
 @Composable
 fun DcChoiceChip(
@@ -160,6 +161,7 @@ fun DcChoiceChip(
     pill: Boolean = true,
     height: Dp = if (pill) 44.dp else 56.dp,
     showCheck: Boolean = false,
+    compact: Boolean = false,
 ) {
     val shape = if (pill) RoundedCornerShape(22.dp) else MaterialTheme.shapes.small
     val color = if (selected) PrimaryDark else TextPrimary
@@ -172,16 +174,17 @@ fun DcChoiceChip(
         border = if (selected) BorderStroke(1.5.dp, Primary) else BorderStroke(1.dp, InputBorder),
     ) {
         Row(
-            Modifier.padding(horizontal = 16.dp),
+            Modifier.padding(horizontal = if (compact) 4.dp else 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showCheck && selected) Icon(Icons.Outlined.Check, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             Text(
                 label,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp),
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = if (compact) 14.sp else 15.sp),
                 color = color,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
             )
         }
     }

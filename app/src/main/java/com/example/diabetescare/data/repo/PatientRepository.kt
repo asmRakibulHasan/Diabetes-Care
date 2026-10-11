@@ -4,13 +4,16 @@ import com.example.diabetescare.data.model.Appointment
 import com.example.diabetescare.data.model.AppointmentStatus
 import com.example.diabetescare.data.model.DailyActivity
 import com.example.diabetescare.data.model.GlucoseReading
+import com.example.diabetescare.data.model.MealType
 import com.example.diabetescare.data.model.PatientProfile
 import com.example.diabetescare.data.model.ReadingType
 import com.example.diabetescare.data.model.Reminder
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -37,6 +40,10 @@ class PatientRepository(private val db: FirebaseFirestore) {
             .snapshots()
             .map { snap -> snap.documents.firstOrNull()?.toReading() }
 
+    /** One reading; emits null if it doesn't exist (or was deleted). */
+    fun observeReading(uid: String, readingId: String): Flow<GlucoseReading?> =
+        patient(uid).collection("readings").document(readingId).snapshots().map { it.toReading() }
+
     fun observeActivity(uid: String, date: LocalDate): Flow<DailyActivity> =
         patient(uid).collection("activity").document(dayKey(date)).snapshots().map {
             DailyActivity(
@@ -60,10 +67,7 @@ class PatientRepository(private val db: FirebaseFirestore) {
             }
         }
 
-    /**
-     * Saves a reading and returns its id. Firestore applies the write to the local cache at once;
-     * offline it syncs later, so we only wait briefly for the server before moving on.
-     */
+    /** Saves a reading and returns its id. */
     suspend fun addReading(uid: String, value: Int, type: ReadingType, takenAt: Date, note: String?): String {
         val doc = patient(uid).collection("readings").document()
         val data = buildMap {
@@ -72,9 +76,21 @@ class PatientRepository(private val db: FirebaseFirestore) {
             put("takenAt", Timestamp(takenAt))
             if (!note.isNullOrBlank()) put("note", note.trim())
         }
-        val write = doc.set(data)
-        withTimeoutOrNull(SERVER_WAIT_MS) { write.await() }
+        doc.set(data).awaitBriefly()
         return doc.id
+    }
+
+    suspend fun addMeal(uid: String, type: MealType, description: String, eatenAt: Date) {
+        patient(uid).collection("meals").document()
+            .set(mapOf("mealType" to type.name, "description" to description.trim(), "eatenAt" to Timestamp(eatenAt)))
+            .awaitBriefly()
+    }
+
+    /** Replaces the day's activity totals. */
+    suspend fun setActivity(uid: String, date: LocalDate, activity: DailyActivity) {
+        patient(uid).collection("activity").document(dayKey(date))
+            .set(mapOf("water" to activity.water, "steps" to activity.steps, "activeMin" to activity.activeMin), SetOptions.merge())
+            .awaitBriefly()
     }
 
     /** The patient's appointments (all statuses), soonest first. */
@@ -93,7 +109,6 @@ class PatientRepository(private val db: FirebaseFirestore) {
 
     companion object {
         private val DAY_KEY = DateTimeFormatter.ISO_LOCAL_DATE
-        private const val SERVER_WAIT_MS = 3_000L
 
         /** Document id for a day's activity, e.g. "2026-10-06". */
         fun dayKey(date: LocalDate): String = date.format(DAY_KEY)
@@ -105,6 +120,14 @@ class PatientRepository(private val db: FirebaseFirestore) {
             mapOf("name" to "Bedtime check", "hour" to 22, "minute" to 30, "readingType" to ReadingType.BEDTIME.name, "enabled" to false),
         )
     }
+}
+
+/**
+ * Firestore applies a write to the local cache at once and, offline, syncs it later.
+ * So wait only briefly for the server; errors such as a denied write still surface.
+ */
+private suspend fun Task<Void>.awaitBriefly() {
+    withTimeoutOrNull(3_000L) { await() }
 }
 
 private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =

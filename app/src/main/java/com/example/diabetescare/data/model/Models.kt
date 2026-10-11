@@ -1,6 +1,7 @@
 package com.example.diabetescare.data.model
 
 import com.google.firebase.firestore.ServerTimestamp
+import java.time.LocalTime
 import java.util.Date
 
 enum class UserRole(val label: String) { PATIENT("patient"), DOCTOR("doctor") }
@@ -75,6 +76,20 @@ data class DoctorProfile(
 
 enum class ReadingType(val label: String) {
     FASTING("Fasting"), BEFORE_MEAL("Before meal"), AFTER_MEAL("After meal"), BEDTIME("Bedtime")
+}
+
+enum class MealType(val label: String) {
+    BREAKFAST("Breakfast"), LUNCH("Lunch"), DINNER("Dinner"), SNACK("Snack");
+
+    companion object {
+        /** A sensible default for "now": the meal people usually eat at this time. */
+        fun at(time: LocalTime): MealType = when (time.hour) {
+            in 4..10 -> BREAKFAST
+            in 11..15 -> LUNCH
+            in 18..22 -> DINNER
+            else -> SNACK
+        }
+    }
 }
 
 enum class AppointmentStatus(val label: String) {

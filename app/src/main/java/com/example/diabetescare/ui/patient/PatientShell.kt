@@ -1,5 +1,6 @@
 package com.example.diabetescare.ui.patient
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,10 +12,12 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +48,12 @@ import com.example.diabetescare.ui.patient.home.HomeViewModel
 import com.example.diabetescare.ui.patient.log.LogActions
 import com.example.diabetescare.ui.patient.log.LogGlucoseViewModel
 import com.example.diabetescare.ui.patient.log.LogScreen
+import com.example.diabetescare.ui.patient.log.LogSegment
+import com.example.diabetescare.ui.patient.log.MealActivityViewModel
 import kotlinx.coroutines.launch
+
+/** The shell's tabs, in bottom-bar order. Pages outside the shell use this to ask for one. */
+enum class PatientTab { HOME, LOG, DOCTORS, PROFILE }
 
 private val tabs = listOf(HomeTab, LogTab, DoctorsTab, ProfileTab)
 private val tabItems = listOf(
@@ -64,9 +72,26 @@ data class PatientNavigator(
     val signOut: () -> Unit,
 )
 
+/**
+ * [tabRequest] switches to that tab (e.g. Home after closing a result); the shell then calls
+ * [onTabRequestHandled] so the same request isn't applied twice.
+ */
 @Composable
-fun PatientShell(uid: String, email: String?, navigator: PatientNavigator) {
+fun PatientShell(
+    uid: String,
+    email: String?,
+    navigator: PatientNavigator,
+    tabRequest: PatientTab? = null,
+    onTabRequestHandled: () -> Unit = {},
+) {
     val tabNav = rememberNavController()
+    var logSegment by rememberSaveable { mutableStateOf(LogSegment.GLUCOSE) }
+    LaunchedEffect(tabRequest) {
+        if (tabRequest != null) {
+            tabNav.switchTab(tabs[tabRequest.ordinal])
+            onTabRequestHandled()
+        }
+    }
     val entry by tabNav.currentBackStackEntryAsState()
     val selected = tabs.indexOfFirst { tab -> entry?.destination?.hasRoute(tab::class) == true }.coerceAtLeast(0)
 
@@ -80,8 +105,8 @@ fun PatientShell(uid: String, email: String?, navigator: PatientNavigator) {
                 HomeScreen(
                     vm,
                     HomeActions(
-                        logGlucose = { tabNav.switchTab(LogTab) },
-                        logMeal = { tabNav.switchTab(LogTab) },
+                        logGlucose = { logSegment = LogSegment.GLUCOSE; tabNav.switchTab(LogTab) },
+                        logMeal = { logSegment = LogSegment.MEAL; tabNav.switchTab(LogTab) },
                         askAi = navigator.assistant,
                         bookDoctor = { tabNav.switchTab(DoctorsTab) },
                         viewHistory = navigator.history,
@@ -91,8 +116,21 @@ fun PatientShell(uid: String, email: String?, navigator: PatientNavigator) {
                 )
             }
             composable<LogTab> {
-                val vm = appViewModel { LogGlucoseViewModel(it.patientRepository, uid) }
-                LogScreen(vm, LogActions(history = navigator.history, readingSaved = navigator.readingResult))
+                val context = LocalContext.current
+                LogScreen(
+                    glucose = appViewModel { LogGlucoseViewModel(it.patientRepository, uid) },
+                    meal = appViewModel { MealActivityViewModel(it.patientRepository, uid) },
+                    segment = logSegment,
+                    onSegmentChange = { logSegment = it },
+                    actions = LogActions(
+                        history = navigator.history,
+                        readingSaved = navigator.readingResult,
+                        mealSaved = {
+                            Toast.makeText(context, "Saved.", Toast.LENGTH_SHORT).show()
+                            tabNav.switchTab(HomeTab)
+                        },
+                    ),
+                )
             }
             composable<DoctorsTab> { ComingSoonScreen("Find a doctor") }
             composable<ProfileTab> {

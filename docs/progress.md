@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-12 (Log glucose screen)
+Last updated: 2026-10-12 (Result screen, Meal & activity)
 
 ## Phases
 
@@ -12,8 +12,8 @@ Last updated: 2026-10-12 (Log glucose screen)
 | 0 Setup | Done | Firebase (Auth + Firestore), Gradle, theme, `AppContainer` |
 | 1 Components | Done | Buttons, text field, chips, segmented control, switch row, cards, status pill, range bar, bottom bar |
 | 2 Auth | Done | Welcome, Sign in, patient and doctor sign-up, role check, password reset, auto sign-in, log out |
-| 3 Patient logging | In progress | Home and Log glucose done; Result screens, Meal & activity next |
-| 4 Tracking | Not started | History, Reminders & goals, notifications |
+| 3 Patient logging | Done | Home, Log glucose, Result, Meal & activity |
+| 4 Tracking | Not started | History, Reminders & goals, daily reminder alarms (one-off "check again" alarms already work) |
 | 5 Doctors & booking | Not started | Find a doctor, Doctor profile, Request sent |
 | 6 Doctor side | Not started | Dashboard, Appointments, Patient details/locked, Doctor account |
 | 7 Privacy | Partly done | Security rules written and published; Profile sharing toggle not built |
@@ -30,10 +30,10 @@ Last updated: 2026-10-12 (Log glucose screen)
 | 13 | Doctor sign-up | Done |
 | 03 | Home | Done |
 | 04 | Log glucose | Done (Log tab, "Glucose" segment) |
-| 05a–d | Result (in range, high, low, needs attention) | Placeholder ("Reading saved" page opens after saving) |
+| 05a–d | Result (in range, high, low, needs attention) | Done |
 | 06 | Glucose history | Placeholder |
 | 07 | Reminders & goals | Placeholder |
-| 08 | Meal & activity | Not started (segment exists in Log tab, shows "coming next") |
+| 08 | Meal & activity | Done (Log tab, "Meal & activity" segment) |
 | 09 | Assistant | Placeholder |
 | 10 | Find a doctor | Placeholder (Doctors tab) |
 | 11 | Doctor profile | Not started |
@@ -47,13 +47,16 @@ Last updated: 2026-10-12 (Log glucose screen)
 
 ## Built so far (beyond screens)
 
-- **Data:** `AuthRepository`, `PatientRepository` (live Firestore flows for name, profile, latest reading, today's activity, reminders, appointments; `addReading` saves a reading and waits at most 3 s for the server, so offline saves don't hang).
+- **Data:** `AuthRepository`, `PatientRepository` (live Firestore flows for name, profile, latest reading, today's activity, reminders, appointments; `addReading`, `addMeal`, `setActivity` wait at most 3 s for the server, so offline saves don't hang).
 - **Logic:** `GlucoseClassifier` (critical < 54 or > 250 mg/dL), next-reminder logic, date formatting.
-- **Theme:** dialogs, date and time pickers use white and brand blue (no Material purple tints).
+- **Theme:** dialogs, date and time pickers use white and brand blue (no Material purple tints); default text colour is the design navy (#172B4D) everywhere, including auth screens.
+- **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback) and `ReminderReceiver` (notification channel "Glucose checks"; tap opens the app). Used by "Remind me in 2 hours / 15 minutes"; Phase 4 daily reminders and boot rescheduling still to do.
+- **Components:** `StepperRow` (− value +, tap the value to type it), reused later by Reminders & goals.
+- **Navigation:** pages above the patient tabs can return to a given tab (`PatientTab`, via the `PatientMain` entry's saved state).
 - **Defaults:** new patients get 3 reminders (7:00 AM fasting, 8:30 PM after dinner, 10:30 PM bedtime off).
 - **Security rules:** `firestore.rules` (published in the Firebase console on 2026-10-06).
 - **Debug only:** "Add demo data" on the Profile tab fills an account with sample readings and today's activity.
-- **Tests:** 15 unit tests (validators incl. glucose 20–600, glucose classifier, next check, date labels), all passing.
+- **Tests:** 19 unit tests (validators incl. glucose 20–600, glucose classifier, next check, date labels, result text per state, default meal by time), all passing.
 
 ## Differences from the design
 
@@ -62,7 +65,12 @@ Last updated: 2026-10-12 (Log glucose screen)
 - Gender and diabetes type start unselected; tapping the chosen gender again clears it.
 - Doctor working hours are fixed at 9 AM – 5 PM at sign-up; editing comes with the doctor profile screen.
 - Home: no notification bell (no notifications screen in the design); the line under the reading shows its type ("After meal").
-- "Log meal" opens the Log tab until the Meal section exists.
+- "Log meal" on Home opens the Log tab on its "Meal & activity" segment.
+- Result: the design's button labels exist in its data but aren't drawn; built as primary button + two secondary buttons per the design spec. System Back acts like Close (goes Home).
+- Result: "Needs attention" for a very low reading (< 54) says to take fast-acting sugar first; the design only shows a very high example. The reading's note isn't shown (not in the design).
+- Result: the meta line shows the reading type ("After meal · Today, 9:30 AM"), not a meal name like "After breakfast".
+- Reminders use exact alarms instead of the plan's inexact ones: Android gave inexact alarms up to a 1-hour window, too late for a 15-minute low recheck. `USE_EXACT_ALARM` is fine for this project but would need justifying under Google Play policy if published.
+- Meal & activity: the meal type is preselected by time of day (Breakfast 4–10, Lunch 11–15, Dinner 18–22, otherwise Snack). Saving with no description saves only the activity. Tapping a stepper's number opens a dialog to type it (steps would otherwise take dozens of taps). Save shows "Saved." and goes to Home.
 - Log glucose: reading type starts unselected and must be chosen (design shows "After meal" preselected); future dates and times are blocked; notes are capped at 200 characters.
 
 ## Test accounts (Firebase Auth)
@@ -71,10 +79,10 @@ Last updated: 2026-10-12 (Log glucose screen)
 
 ## Next up
 
-1. Result screen in 4 states (replaces the "Reading saved" placeholder), with "Remind me in …" actions.
-2. Meal & activity (second segment of the Log tab).
-3. History screen (the Log tab's History link already opens its placeholder).
+1. History screen (the Log tab's History link already opens its placeholder) — Phase 4.
+2. Reminders & goals, reusing `ReminderScheduler` and `StepperRow` (daily alarms, reschedule after reboot).
 
 ## Open questions
 
 - Confirm critical thresholds 54 / 250 mg/dL with the supervisor.
+- Home greets "Good evening" between midnight and 5 AM (existing greeting logic).
