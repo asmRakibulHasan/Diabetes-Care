@@ -36,12 +36,13 @@ import com.example.diabetescare.ui.auth.FormMessage
 import com.example.diabetescare.ui.components.BottomNavItem
 import com.example.diabetescare.ui.components.DcBottomBar
 import com.example.diabetescare.ui.components.SecondaryButton
-import com.example.diabetescare.ui.home.ComingSoonScreen
 import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.navigation.DoctorsTab
 import com.example.diabetescare.ui.navigation.HomeTab
 import com.example.diabetescare.ui.navigation.LogTab
 import com.example.diabetescare.ui.navigation.ProfileTab
+import com.example.diabetescare.ui.patient.doctors.FindDoctorScreen
+import com.example.diabetescare.ui.patient.doctors.FindDoctorViewModel
 import com.example.diabetescare.ui.patient.home.HomeActions
 import com.example.diabetescare.ui.patient.home.HomeScreen
 import com.example.diabetescare.ui.patient.home.HomeViewModel
@@ -70,6 +71,7 @@ data class PatientNavigator(
     val reminders: () -> Unit,
     val assistant: () -> Unit,
     val readingResult: (readingId: String) -> Unit,
+    val doctorProfile: (doctorId: String) -> Unit,
     val signOut: () -> Unit,
 )
 
@@ -141,7 +143,9 @@ fun PatientShell(
                     ),
                 )
             }
-            composable<DoctorsTab> { ComingSoonScreen("Find a doctor") }
+            composable<DoctorsTab> {
+                FindDoctorScreen(appViewModel { FindDoctorViewModel(it.doctorRepository) }, onOpenDoctor = navigator.doctorProfile)
+            }
             composable<ProfileTab> {
                 PlaceholderHomeScreen("Profile", email, onSignOut = navigator.signOut) {
                     if (BuildConfig.DEBUG) DemoDataButton(uid)

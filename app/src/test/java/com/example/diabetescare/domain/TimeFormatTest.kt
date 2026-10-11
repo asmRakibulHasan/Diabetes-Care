@@ -13,6 +13,12 @@ class TimeFormatTest {
         assertEquals("Fri, 2 Oct", TimeFormat.dayLabel(today.minusDays(2), today))
     }
 
+    @Test fun upcomingDayNamesTodayAndTomorrow() {
+        assertEquals("Today", TimeFormat.upcomingDay(today, today))
+        assertEquals("Tomorrow", TimeFormat.upcomingDay(today.plusDays(1), today))
+        assertEquals("Tue, 6 Oct", TimeFormat.upcomingDay(today.plusDays(2), today))
+    }
+
     @Test fun dayHeadingIsShortForRecentDays() {
         assertEquals("Today", TimeFormat.dayHeading(today, today))
         assertEquals("Yesterday", TimeFormat.dayHeading(today.minusDays(1), today))

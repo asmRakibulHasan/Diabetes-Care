@@ -124,6 +124,7 @@ fun AppNavHost(openLog: Boolean = false) {
                         reminders = { navController.navigate(Reminders) },
                         assistant = { navController.navigate(Assistant) },
                         readingResult = { navController.navigate(ReadingResult(it)) },
+                        doctorProfile = { navController.navigate(DoctorDetail(it)) },
                         signOut = signOut,
                     ),
                     tabRequest = tabRequest?.let(PatientTab::valueOf),
@@ -152,6 +153,7 @@ fun AppNavHost(openLog: Boolean = false) {
                 ),
             )
         }
+        composable<DoctorDetail> { ComingSoonScreen("Doctor profile", onBack = { navController.popBackStack() }) }
         composable<Assistant> { ComingSoonScreen("Diabetes Assistant", onBack = { navController.popBackStack() }) }
         composable<DoctorHome> {
             PlaceholderHomeScreen("Doctor dashboard", auth.currentEmail, onSignOut = signOut)

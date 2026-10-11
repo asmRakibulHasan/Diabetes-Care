@@ -1,5 +1,6 @@
 package com.example.diabetescare.data.model
 
+import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.ServerTimestamp
 import java.time.LocalTime
 import java.util.Date
@@ -57,8 +58,9 @@ data class PatientProfile(
     val doctorIds: List<String> = emptyList(),
 )
 
-/** `doctors/{uid}` — public profile shown on "Find a doctor". */
+/** `doctors/{uid}` — public profile shown on "Find a doctor". [id] is the document id (not stored as a field). */
 data class DoctorProfile(
+    @DocumentId val id: String = "",
     val name: String = "",
     val phone: String? = null,
     val specialization: String = "",

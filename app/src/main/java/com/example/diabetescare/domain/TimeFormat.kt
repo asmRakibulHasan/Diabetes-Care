@@ -41,6 +41,13 @@ object TimeFormat {
         else -> date.format(shortDate)
     }
 
+    /** A coming day: "Today", "Tomorrow" or "Tue, 6 Oct". */
+    fun upcomingDay(date: LocalDate, today: LocalDate = LocalDate.now()): String = when (date) {
+        today -> "Today"
+        today.plusDays(1) -> "Tomorrow"
+        else -> date.format(shortDate)
+    }
+
     fun shortDateTime(date: Date, zone: ZoneId = ZoneId.systemDefault()): String {
         val dt = Instant.ofEpochMilli(date.time).atZone(zone)
         return "${dt.format(shortDate)} · ${dt.format(time)}"

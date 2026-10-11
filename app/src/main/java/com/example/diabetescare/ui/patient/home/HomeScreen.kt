@@ -32,7 +32,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +59,7 @@ import com.example.diabetescare.ui.auth.FormMessage
 import com.example.diabetescare.ui.components.DcCard
 import com.example.diabetescare.ui.components.GlucoseRangeBar
 import com.example.diabetescare.ui.components.IconTile
+import com.example.diabetescare.ui.components.InitialsAvatar
 import com.example.diabetescare.ui.components.LinkButton
 import com.example.diabetescare.ui.components.PrimaryButton
 import com.example.diabetescare.ui.components.StatusPill
@@ -70,7 +70,6 @@ import com.example.diabetescare.ui.theme.NeutralTint
 import com.example.diabetescare.ui.theme.OkFg
 import com.example.diabetescare.ui.theme.OkTint
 import com.example.diabetescare.ui.theme.Primary
-import com.example.diabetescare.ui.theme.TextPrimary
 import com.example.diabetescare.ui.theme.TextSecondary
 import java.text.NumberFormat
 import java.util.Locale
@@ -263,7 +262,7 @@ private fun ComingUp(next: NextCheck?, appointment: Appointment?, actions: HomeA
             val confirmed = appointment.status == AppointmentStatus.APPROVED
             ComingUpRow(
                 onClick = { actions.openAppointment(appointment) },
-                leading = { InitialsTile(appointment.doctorName) },
+                leading = { InitialsAvatar(appointment.doctorName) },
                 trailing = {
                     Row(
                         Modifier
@@ -300,16 +299,6 @@ private fun ComingUpRow(
             leading()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
             trailing()
-        }
-    }
-}
-
-@Composable
-private fun InitialsTile(name: String) {
-    val initials = name.removePrefix("Dr. ").split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
-    Surface(Modifier.size(44.dp), shape = RoundedCornerShape(12.dp), color = NeutralTint) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(initials, style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp), color = TextPrimary)
         }
     }
 }
