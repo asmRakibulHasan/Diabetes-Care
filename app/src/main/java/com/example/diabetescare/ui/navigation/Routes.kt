@@ -22,5 +22,11 @@ import kotlinx.serialization.Serializable
 @Serializable object DoctorsTab
 @Serializable object ProfileTab
 
-// Placeholder until the doctor screens are built.
-@Serializable object DoctorHome
+// Doctor: the tabbed shell plus full-screen pages opened from it.
+@Serializable object DoctorMain
+@Serializable data class PatientDetails(val patientId: String, val patientName: String)
+
+// Tabs inside DoctorMain.
+@Serializable object DashboardTab
+@Serializable object AppointmentsTab
+@Serializable object DoctorAccountTab

@@ -28,7 +28,8 @@ import com.example.diabetescare.ui.auth.PatientRegisterScreen
 import com.example.diabetescare.ui.auth.SignInScreen
 import com.example.diabetescare.ui.auth.WelcomeScreen
 import com.example.diabetescare.ui.home.ComingSoonScreen
-import com.example.diabetescare.ui.home.PlaceholderHomeScreen
+import com.example.diabetescare.ui.doctor.DoctorNavigator
+import com.example.diabetescare.ui.doctor.DoctorShell
 import com.example.diabetescare.ui.patient.PatientNavigator
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileScreen
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileViewModel
@@ -60,7 +61,7 @@ fun AppNavHost(openLog: Boolean = false) {
         } else {
             when (runCatching { auth.fetchRole(uid) }.getOrNull()) {
                 UserRole.PATIENT -> PatientMain
-                UserRole.DOCTOR -> DoctorHome
+                UserRole.DOCTOR -> DoctorMain
                 null -> { auth.signOut(); Welcome }
             }
         }
@@ -75,7 +76,7 @@ fun AppNavHost(openLog: Boolean = false) {
     }
 
     val goHome: (UserRole) -> Unit = { role ->
-        navController.navigateClearingStack(if (role == UserRole.PATIENT) PatientMain else DoctorHome)
+        navController.navigateClearingStack(if (role == UserRole.PATIENT) PatientMain else DoctorMain)
     }
     val signOut: () -> Unit = {
         container.reminderScheduler.cancelAll()
@@ -179,8 +180,23 @@ fun AppNavHost(openLog: Boolean = false) {
             )
         }
         composable<Assistant> { ComingSoonScreen("Diabetes Assistant", onBack = { navController.popBackStack() }) }
-        composable<DoctorHome> {
-            PlaceholderHomeScreen("Doctor dashboard", auth.currentEmail, onSignOut = signOut)
+        composable<DoctorMain> {
+            val uid = auth.currentUserId
+            if (uid == null) {
+                LaunchedEffect(Unit) { signOut() }
+            } else {
+                DoctorShell(
+                    uid = uid,
+                    email = auth.currentEmail,
+                    navigator = DoctorNavigator(
+                        patient = { navController.navigate(PatientDetails(it.patientId, it.patientName)) },
+                        signOut = signOut,
+                    ),
+                )
+            }
+        }
+        composable<PatientDetails> { entry ->
+            ComingSoonScreen(entry.toRoute<PatientDetails>().patientName.ifBlank { "Patient details" }, onBack = { navController.popBackStack() })
         }
     }
 }

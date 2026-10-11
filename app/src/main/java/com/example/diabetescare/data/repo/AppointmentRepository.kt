@@ -3,6 +3,7 @@ package com.example.diabetescare.data.repo
 import com.example.diabetescare.data.model.Appointment
 import com.example.diabetescare.data.model.AppointmentStatus
 import com.example.diabetescare.data.model.DoctorProfile
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -52,8 +53,7 @@ class AppointmentRepository(private val db: FirebaseFirestore) {
             .update(db.collection("patients").document(patientId), "doctorIds", FieldValue.arrayUnion(doctor.id))
             .commit()
         try {
-            // await() on a write yields null, so return true to tell success apart from a timeout.
-            withTimeoutOrNull(SERVER_WAIT_MS) { commit.await(); true } ?: throw RequestQueuedException()
+            commit.awaitServer()
         } catch (e: FirebaseFirestoreException) {
             // The rules refuse the batch when the slot already exists; any other refusal is a real error.
             val taken = e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED &&
@@ -69,11 +69,37 @@ class AppointmentRepository(private val db: FirebaseFirestore) {
 
     /** Cancels the appointment and frees its slot for other patients. */
     suspend fun cancel(appointment: Appointment) {
-        val commit = db.batch()
+        db.batch()
             .update(db.collection("appointments").document(appointment.id), "status", AppointmentStatus.CANCELLED.name)
             .delete(db.collection("doctors").document(appointment.doctorId).collection("bookedSlots").document(appointment.startAt.time.toString()))
             .commit()
-        withTimeoutOrNull(SERVER_WAIT_MS) { commit.await(); true } ?: throw RequestQueuedException()
+            .awaitServer()
+    }
+
+    /** All of a doctor's appointments, soonest first. */
+    fun observeForDoctor(doctorId: String): Flow<List<Appointment>> =
+        db.collection("appointments").whereEqualTo("doctorId", doctorId).snapshots().map { snap ->
+            snap.documents.mapNotNull { it.toAppointment() }.sortedBy { it.startAt }
+        }
+
+    suspend fun approve(appointment: Appointment) {
+        db.collection("appointments").document(appointment.id)
+            .update("status", AppointmentStatus.APPROVED.name)
+            .awaitServer()
+    }
+
+    /** Declines the request and frees the slot for other patients. */
+    suspend fun decline(appointment: Appointment) {
+        db.batch()
+            .update(db.collection("appointments").document(appointment.id), "status", AppointmentStatus.DECLINED.name)
+            .delete(db.collection("doctors").document(appointment.doctorId).collection("bookedSlots").document(appointment.startAt.time.toString()))
+            .commit()
+            .awaitServer()
+    }
+
+    /** Waits for the server to confirm a write; await() yields null, so true marks success vs. timeout. */
+    private suspend fun Task<Void>.awaitServer() {
+        withTimeoutOrNull(SERVER_WAIT_MS) { await(); true } ?: throw RequestQueuedException()
     }
 
     private companion object {
@@ -90,5 +116,7 @@ internal fun DocumentSnapshot.toAppointment(): Appointment? {
         status = enumOr(getString("status"), AppointmentStatus.PENDING),
         specialization = getString("specialization").orEmpty(),
         clinicName = getString("clinicName").orEmpty(),
+        patientId = getString("patientId").orEmpty(),
+        patientName = getString("patientName").orEmpty(),
     )
 }

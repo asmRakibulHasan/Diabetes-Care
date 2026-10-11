@@ -130,6 +130,8 @@ data class Appointment(
     val status: AppointmentStatus,
     val specialization: String = "",
     val clinicName: String = "",
+    val patientId: String = "",
+    val patientName: String = "",
 ) {
     /** Still worth showing as "coming up": in the future and not declined or cancelled. */
     fun isUpcoming(now: Date = Date()): Boolean =
