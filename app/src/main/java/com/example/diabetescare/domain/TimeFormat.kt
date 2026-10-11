@@ -34,6 +34,13 @@ object TimeFormat {
         else -> date.format(shortDate)
     }
 
+    /** Section heading for a day's readings: "Today", "Yesterday" or "Fri, 2 Oct". */
+    fun dayHeading(date: LocalDate, today: LocalDate = LocalDate.now()): String = when (date) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> date.format(shortDate)
+    }
+
     fun shortDateTime(date: Date, zone: ZoneId = ZoneId.systemDefault()): String {
         val dt = Instant.ofEpochMilli(date.time).atZone(zone)
         return "${dt.format(shortDate)} · ${dt.format(time)}"

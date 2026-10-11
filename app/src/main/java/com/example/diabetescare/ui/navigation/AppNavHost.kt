@@ -29,6 +29,8 @@ import com.example.diabetescare.ui.auth.WelcomeScreen
 import com.example.diabetescare.ui.home.ComingSoonScreen
 import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.patient.PatientNavigator
+import com.example.diabetescare.ui.patient.history.HistoryScreen
+import com.example.diabetescare.ui.patient.history.HistoryViewModel
 import com.example.diabetescare.ui.patient.PatientShell
 import com.example.diabetescare.ui.patient.PatientTab
 import com.example.diabetescare.ui.patient.result.ResultNav
@@ -117,7 +119,10 @@ fun AppNavHost() {
                 )
             }
         }
-        composable<History> { ComingSoonScreen("Glucose history", onBack = { navController.popBackStack() }) }
+        composable<History> {
+            val uid = auth.currentUserId ?: return@composable
+            HistoryScreen(appViewModel { HistoryViewModel(it.patientRepository, uid) }, onBack = { navController.popBackStack() })
+        }
         composable<Reminders> { ComingSoonScreen("Reminders & goals", onBack = { navController.popBackStack() }) }
         composable<ReadingResult> { entry ->
             val uid = auth.currentUserId ?: return@composable

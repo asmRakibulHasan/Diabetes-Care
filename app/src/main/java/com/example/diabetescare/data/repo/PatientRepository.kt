@@ -40,6 +40,14 @@ class PatientRepository(private val db: FirebaseFirestore) {
             .snapshots()
             .map { snap -> snap.documents.firstOrNull()?.toReading() }
 
+    /** Readings taken at or after [since], newest first. Always date-bounded to keep reads low. */
+    fun observeReadingsSince(uid: String, since: Date): Flow<List<GlucoseReading>> =
+        patient(uid).collection("readings")
+            .whereGreaterThanOrEqualTo("takenAt", Timestamp(since))
+            .orderBy("takenAt", Query.Direction.DESCENDING)
+            .snapshots()
+            .map { snap -> snap.documents.mapNotNull { it.toReading() } }
+
     /** One reading; emits null if it doesn't exist (or was deleted). */
     fun observeReading(uid: String, readingId: String): Flow<GlucoseReading?> =
         patient(uid).collection("readings").document(readingId).snapshots().map { it.toReading() }
