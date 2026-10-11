@@ -22,6 +22,11 @@ private val LightColorScheme = lightColorScheme(
     onSurfaceVariant = TextSecondary,
     outline = InputBorder,
     outlineVariant = Divider,
+    // Dialogs, date and time pickers: keep them white and blue instead of Material's default purple tints.
+    surfaceContainerHigh = Surface,
+    surfaceContainerHighest = SegmentTrack,
+    tertiaryContainer = PrimaryTint,
+    onTertiaryContainer = PrimaryDark,
     error = BadFg,
 )
 

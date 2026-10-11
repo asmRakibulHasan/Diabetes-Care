@@ -38,6 +38,15 @@ object Validators {
     fun phone(value: String): String? =
         if (value.isBlank() || PHONE.matches(value.trim())) null else "Enter a valid phone number."
 
+    /** A blood glucose reading in mg/dL; meters show roughly 20–600. */
+    fun glucose(value: String): String? {
+        val n = value.trim().toIntOrNull() ?: return if (value.isBlank()) "Enter your reading." else "Enter a whole number."
+        return if (n in GLUCOSE_MIN..GLUCOSE_MAX) null else "Enter a value between $GLUCOSE_MIN and $GLUCOSE_MAX mg/dL."
+    }
+
+    const val GLUCOSE_MIN = 20
+    const val GLUCOSE_MAX = 600
+
     fun years(value: String): String? {
         val n = value.trim().toIntOrNull() ?: return if (value.isBlank()) "Enter your years of experience." else "Enter a whole number."
         return if (n in 0..70) null else "Enter a number between 0 and 70."

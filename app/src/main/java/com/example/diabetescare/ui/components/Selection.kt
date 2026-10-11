@@ -18,6 +18,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -145,7 +147,10 @@ fun SegmentedControl(
     }
 }
 
-/** Selectable chip. `pill` = rounded 44dp (gender), otherwise a 56dp box (diabetes type). */
+/**
+ * Selectable chip. `pill` = rounded 44dp (gender), otherwise a 56dp box (diabetes type).
+ * [showCheck] adds a tick before the label when selected (reading type).
+ */
 @Composable
 fun DcChoiceChip(
     label: String,
@@ -153,21 +158,29 @@ fun DcChoiceChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     pill: Boolean = true,
+    height: Dp = if (pill) 44.dp else 56.dp,
+    showCheck: Boolean = false,
 ) {
     val shape = if (pill) RoundedCornerShape(22.dp) else MaterialTheme.shapes.small
+    val color = if (selected) PrimaryDark else TextPrimary
     Surface(
         modifier = modifier
-            .height(if (pill) 44.dp else 56.dp)
+            .height(height)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
         shape = shape,
         color = if (selected) PrimaryTint else Surface,
         border = if (selected) BorderStroke(1.5.dp, Primary) else BorderStroke(1.dp, InputBorder),
     ) {
-        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showCheck && selected) Icon(Icons.Outlined.Check, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp),
-                color = if (selected) PrimaryDark else TextPrimary,
+                color = color,
                 textAlign = TextAlign.Center,
             )
         }

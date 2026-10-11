@@ -1,6 +1,7 @@
 package com.example.diabetescare.ui.patient
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,9 @@ import com.example.diabetescare.ui.navigation.ProfileTab
 import com.example.diabetescare.ui.patient.home.HomeActions
 import com.example.diabetescare.ui.patient.home.HomeScreen
 import com.example.diabetescare.ui.patient.home.HomeViewModel
+import com.example.diabetescare.ui.patient.log.LogActions
+import com.example.diabetescare.ui.patient.log.LogGlucoseViewModel
+import com.example.diabetescare.ui.patient.log.LogScreen
 import kotlinx.coroutines.launch
 
 private val tabs = listOf(HomeTab, LogTab, DoctorsTab, ProfileTab)
@@ -56,6 +60,7 @@ data class PatientNavigator(
     val history: () -> Unit,
     val reminders: () -> Unit,
     val assistant: () -> Unit,
+    val readingResult: (readingId: String) -> Unit,
     val signOut: () -> Unit,
 )
 
@@ -69,7 +74,7 @@ fun PatientShell(uid: String, email: String?, navigator: PatientNavigator) {
         bottomBar = { DcBottomBar(tabItems, selected) { tabNav.switchTab(tabs[it]) } },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        NavHost(tabNav, startDestination = HomeTab, modifier = Modifier.fillMaxSize().padding(padding)) {
+        NavHost(tabNav, startDestination = HomeTab, modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             composable<HomeTab> {
                 val vm = appViewModel { HomeViewModel(it.patientRepository, uid) }
                 HomeScreen(
@@ -85,7 +90,10 @@ fun PatientShell(uid: String, email: String?, navigator: PatientNavigator) {
                     ),
                 )
             }
-            composable<LogTab> { ComingSoonScreen("Log") }
+            composable<LogTab> {
+                val vm = appViewModel { LogGlucoseViewModel(it.patientRepository, uid) }
+                LogScreen(vm, LogActions(history = navigator.history, readingSaved = navigator.readingResult))
+            }
             composable<DoctorsTab> { ComingSoonScreen("Find a doctor") }
             composable<ProfileTab> {
                 PlaceholderHomeScreen("Profile", email, onSignOut = navigator.signOut) {

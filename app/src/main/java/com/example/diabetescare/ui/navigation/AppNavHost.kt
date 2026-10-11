@@ -102,6 +102,7 @@ fun AppNavHost() {
                         history = { navController.navigate(History) },
                         reminders = { navController.navigate(Reminders) },
                         assistant = { navController.navigate(Assistant) },
+                        readingResult = { navController.navigate(ReadingResult(it)) },
                         signOut = signOut,
                     ),
                 )
@@ -109,6 +110,7 @@ fun AppNavHost() {
         }
         composable<History> { ComingSoonScreen("Glucose history", onBack = { navController.popBackStack() }) }
         composable<Reminders> { ComingSoonScreen("Reminders & goals", onBack = { navController.popBackStack() }) }
+        composable<ReadingResult> { ComingSoonScreen("Reading saved", onBack = { navController.popBackStack() }) }
         composable<Assistant> { ComingSoonScreen("Diabetes Assistant", onBack = { navController.popBackStack() }) }
         composable<DoctorHome> {
             PlaceholderHomeScreen("Doctor dashboard", auth.currentEmail, onSignOut = signOut)

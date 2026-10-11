@@ -12,6 +12,7 @@ import java.util.Locale
 object TimeFormat {
     private val time = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
     private val shortDate = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+    private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
     fun time(t: LocalTime): String = t.format(time)
 
@@ -24,6 +25,13 @@ object TimeFormat {
             else -> dt.format(shortDate)
         }
         return "$day, ${dt.format(time)}"
+    }
+
+    /** "Today, 4 Oct", "Yesterday, 3 Oct" or "Fri, 2 Oct". */
+    fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String = when (date) {
+        today -> "Today, ${date.format(dayMonth)}"
+        today.minusDays(1) -> "Yesterday, ${date.format(dayMonth)}"
+        else -> date.format(shortDate)
     }
 
     fun shortDateTime(date: Date, zone: ZoneId = ZoneId.systemDefault()): String {

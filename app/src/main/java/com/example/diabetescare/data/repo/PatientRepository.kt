@@ -7,14 +7,18 @@ import com.example.diabetescare.data.model.GlucoseReading
 import com.example.diabetescare.data.model.PatientProfile
 import com.example.diabetescare.data.model.ReadingType
 import com.example.diabetescare.data.model.Reminder
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Date
 
 class PatientRepository(private val db: FirebaseFirestore) {
 
@@ -56,6 +60,23 @@ class PatientRepository(private val db: FirebaseFirestore) {
             }
         }
 
+    /**
+     * Saves a reading and returns its id. Firestore applies the write to the local cache at once;
+     * offline it syncs later, so we only wait briefly for the server before moving on.
+     */
+    suspend fun addReading(uid: String, value: Int, type: ReadingType, takenAt: Date, note: String?): String {
+        val doc = patient(uid).collection("readings").document()
+        val data = buildMap {
+            put("value", value)
+            put("type", type.name)
+            put("takenAt", Timestamp(takenAt))
+            if (!note.isNullOrBlank()) put("note", note.trim())
+        }
+        val write = doc.set(data)
+        withTimeoutOrNull(SERVER_WAIT_MS) { write.await() }
+        return doc.id
+    }
+
     /** The patient's appointments (all statuses), soonest first. */
     fun observeAppointments(uid: String): Flow<List<Appointment>> =
         db.collection("appointments").whereEqualTo("patientId", uid).snapshots().map { snap ->
@@ -72,6 +93,7 @@ class PatientRepository(private val db: FirebaseFirestore) {
 
     companion object {
         private val DAY_KEY = DateTimeFormatter.ISO_LOCAL_DATE
+        private const val SERVER_WAIT_MS = 3_000L
 
         /** Document id for a day's activity, e.g. "2026-10-06". */
         fun dayKey(date: LocalDate): String = date.format(DAY_KEY)

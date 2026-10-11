@@ -48,4 +48,14 @@ class ValidatorsTest {
         assertNull(Validators.years("70"))
         assertNotNull(Validators.years("71"))
     }
+
+    @Test fun glucoseIsWholeNumberWithinMeterRange() {
+        assertNotNull(Validators.glucose(""))
+        assertNotNull(Validators.glucose("abc"))
+        assertNotNull(Validators.glucose("19"))
+        assertNull(Validators.glucose("20"))
+        assertNull(Validators.glucose("126"))
+        assertNull(Validators.glucose("600"))
+        assertNotNull(Validators.glucose("601"))
+    }
 }
