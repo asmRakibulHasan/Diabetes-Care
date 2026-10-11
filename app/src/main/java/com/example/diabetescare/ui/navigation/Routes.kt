@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 @Serializable object Assistant
 @Serializable data class ReadingResult(val readingId: String)
 @Serializable data class DoctorDetail(val doctorId: String)
+@Serializable data class RequestSent(val appointmentId: String)
 
 // Tabs inside PatientMain.
 @Serializable object HomeTab

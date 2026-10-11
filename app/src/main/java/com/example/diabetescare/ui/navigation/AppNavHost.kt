@@ -30,6 +30,8 @@ import com.example.diabetescare.ui.auth.WelcomeScreen
 import com.example.diabetescare.ui.home.ComingSoonScreen
 import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.patient.PatientNavigator
+import com.example.diabetescare.ui.patient.doctors.DoctorProfileScreen
+import com.example.diabetescare.ui.patient.doctors.DoctorProfileViewModel
 import com.example.diabetescare.ui.patient.history.HistoryScreen
 import com.example.diabetescare.ui.patient.history.HistoryViewModel
 import com.example.diabetescare.ui.patient.reminders.RemindersScreen
@@ -153,7 +155,17 @@ fun AppNavHost(openLog: Boolean = false) {
                 ),
             )
         }
-        composable<DoctorDetail> { ComingSoonScreen("Doctor profile", onBack = { navController.popBackStack() }) }
+        composable<DoctorDetail> { entry ->
+            val uid = auth.currentUserId ?: return@composable
+            val doctorId = entry.toRoute<DoctorDetail>().doctorId
+            DoctorProfileScreen(
+                appViewModel { DoctorProfileViewModel(it.doctorRepository, it.patientRepository, it.appointmentRepository, uid, doctorId) },
+                onBack = { navController.popBackStack() },
+                // Replace the profile, so Back from the confirmation doesn't offer to book again.
+                onRequested = { id -> navController.navigate(RequestSent(id)) { popUpTo<DoctorDetail> { inclusive = true } } },
+            )
+        }
+        composable<RequestSent> { ComingSoonScreen("Appointment request sent", onBack = { navController.popBackStack() }) }
         composable<Assistant> { ComingSoonScreen("Diabetes Assistant", onBack = { navController.popBackStack() }) }
         composable<DoctorHome> {
             PlaceholderHomeScreen("Doctor dashboard", auth.currentEmail, onSignOut = signOut)

@@ -7,6 +7,9 @@ service cloud.firestore {
     function role() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
     function isDoctor() { return signedIn() && role() == "DOCTOR"; }
     function patient(pid) { return get(/databases/$(database)/documents/patients/$(pid)).data; }
+    function appointment(aid) { return get(/databases/$(database)/documents/appointments/$(aid)).data; }
+    function appointmentAfter(aid) { return getAfter(/databases/$(database)/documents/appointments/$(aid)).data; }
+    function slotId(startAt) { return string(startAt.toMillis()); }
     function doctorCanSee(pid) {
       return isDoctor()
         && patient(pid).shareWithDoctors == true
@@ -32,6 +35,21 @@ service cloud.firestore {
     match /doctors/{did} {
       allow read: if signedIn();
       allow write: if isMe(did);
+
+      // Public list of taken times so patients can't double-book. No patient details here.
+      // A slot can only be created with its appointment (same batch) and never overwritten,
+      // so a second request for the same time fails as a whole.
+      match /bookedSlots/{sid} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(["startAt", "appointmentId"])
+          && sid == slotId(request.resource.data.startAt)
+          && appointmentAfter(request.resource.data.appointmentId).patientId == request.auth.uid
+          && appointmentAfter(request.resource.data.appointmentId).doctorId == did
+          && appointmentAfter(request.resource.data.appointmentId).startAt == request.resource.data.startAt;
+        // The doctor (decline) or the patient who booked (cancel) frees it.
+        allow delete: if isMe(did) || appointment(resource.data.appointmentId).patientId == request.auth.uid;
+      }
     }
 
     match /appointments/{aid} {
@@ -39,7 +57,8 @@ service cloud.firestore {
         && (resource.data.patientId == request.auth.uid || resource.data.doctorId == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.patientId == request.auth.uid
-        && request.resource.data.status == "PENDING";
+        && request.resource.data.status == "PENDING"
+        && existsAfter(/databases/$(database)/documents/doctors/$(request.resource.data.doctorId)/bookedSlots/$(slotId(request.resource.data.startAt)));
       // Doctor approves/declines; patient cancels. Only `status` may change.
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])

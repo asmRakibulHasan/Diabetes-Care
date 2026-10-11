@@ -29,4 +29,16 @@ class SlotsTest {
         assertEquals(monday.plusDays(7), Slots.nextAvailableDay(doctor, monday.plusDays(4).atTime(18, 0)))
         assertNull(Slots.nextAvailableDay(DoctorProfile(), monday.atTime(8, 0)))
     }
+
+    @Test fun upcomingDaysAreNextWorkingDaysWithTimesLeft() {
+        val days = Slots.upcomingDays(doctor, monday.atTime(16, 0))
+        assertEquals(listOf(13, 14, 15, 16, 19), days.map { it.dayOfMonth })
+    }
+
+    @Test fun workingHoursSummary() {
+        assertEquals("Mon–Fri, 9 AM – 5 PM", Slots.workingHours(doctor))
+        val split = DoctorProfile(workingDays = mapOf("MONDAY" to true, "WEDNESDAY" to true, "SATURDAY" to true, "SUNDAY" to true), startHour = 10, endHour = 13)
+        assertEquals("Mon, Wed, Sat, Sun, 10 AM – 1 PM", Slots.workingHours(split))
+        assertEquals("No working days set", Slots.workingHours(DoctorProfile()))
+    }
 }

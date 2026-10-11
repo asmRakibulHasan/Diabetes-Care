@@ -209,62 +209,11 @@ Firestore asks for these the first time each query runs; the error message conta
 - `appointments`: `doctorId ASC, startAt ASC`
 - `appointments`: `patientId ASC, startAt ASC`
 
-### Security rules (`firestore.rules`, paste into Console → Firestore → Rules)
+### Security rules
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
+The rules live in **`firestore.rules`** at the repo root; that file is the only source of truth. To publish, paste the whole file into Console → Firestore Database → Rules → Publish. (An earlier copy of the rules was kept here and went out of date, so it was removed.)
 
-    function signedIn() { return request.auth != null; }
-    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
-    function role() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role; }
-    function isDoctor() { return signedIn() && role() == "DOCTOR"; }
-    function patient(pid) { return get(/databases/$(db)/documents/patients/$(pid)).data; }
-    function doctorCanSee(pid) {
-      return isDoctor()
-        && patient(pid).shareWithDoctors == true
-        && request.auth.uid in patient(pid).doctorIds;
-    }
-
-    match /users/{uid} {
-      allow read: if signedIn();
-      allow create: if isMe(uid) && request.resource.data.role in ["PATIENT", "DOCTOR"];
-      allow update: if isMe(uid) && request.resource.data.role == resource.data.role; // role is fixed
-    }
-
-    match /patients/{pid} {
-      allow read: if isMe(pid) || doctorCanSee(pid);
-      allow write: if isMe(pid);
-
-      match /{sub}/{docId} {           // readings, meals, activity, reminders
-        allow read: if isMe(pid) || (sub != "reminders" && doctorCanSee(pid));
-        allow write: if isMe(pid);
-      }
-    }
-
-    match /doctors/{did} {
-      allow read: if signedIn();
-      allow write: if isMe(did);
-    }
-
-    match /appointments/{aid} {
-      allow read: if signedIn() &&
-        (resource.data.patientId == request.auth.uid || resource.data.doctorId == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.patientId == request.auth.uid
-        && request.resource.data.status == "PENDING";
-      // doctor approves/declines; patient cancels. Only `status` may change.
-      allow update: if signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
-        && (
-          (resource.data.doctorId == request.auth.uid && request.resource.data.status in ["APPROVED", "DECLINED"])
-          || (resource.data.patientId == request.auth.uid && request.resource.data.status == "CANCELLED")
-        );
-    }
-  }
-}
-```
+In short: a patient's data is private, a doctor can read it only if the patient shares and has booked with them, appointment status changes are limited to the doctor (approve/decline) and the patient (cancel), and each doctor has a public `bookedSlots` list (times only) that is written together with the appointment so a time can't be booked twice.
 
 Known simplification: anyone can sign up as a doctor (no licence verification). Fine for a student project; mention it in the report.
 
