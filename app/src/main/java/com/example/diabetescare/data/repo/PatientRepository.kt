@@ -2,6 +2,8 @@ package com.example.diabetescare.data.repo
 
 import com.example.diabetescare.data.model.Appointment
 import com.example.diabetescare.data.model.DailyActivity
+import com.example.diabetescare.data.model.DiabetesType
+import com.example.diabetescare.data.model.Gender
 import com.example.diabetescare.data.model.GlucoseReading
 import com.example.diabetescare.data.model.MealType
 import com.example.diabetescare.data.model.PatientProfile
@@ -130,6 +132,34 @@ class PatientRepository(private val db: FirebaseFirestore) {
                 SetOptions.merge(),
             )
         }.commit().awaitBriefly()
+    }
+
+    /** Saves the Profile tab's edit sheet in one batch: the name (on `users`) and the health profile. */
+    suspend fun updateProfile(
+        uid: String,
+        name: String,
+        age: Int,
+        gender: Gender?,
+        diabetesType: DiabetesType,
+        medication: String?,
+        hba1c: Double?,
+    ) {
+        db.batch()
+            .update(db.collection("users").document(uid), "name", name)
+            .set(
+                patient(uid),
+                mapOf(
+                    "age" to age, "gender" to gender?.name, "diabetesType" to diabetesType.name,
+                    "medication" to medication, "hba1c" to hba1c,
+                ),
+                SetOptions.merge(),
+            )
+            .commit().awaitBriefly()
+    }
+
+    /** Private (false) or shared with the doctors in `doctorIds` (true). The security rules check this flag. */
+    suspend fun setSharing(uid: String, share: Boolean) {
+        patient(uid).set(mapOf("shareWithDoctors" to share), SetOptions.merge()).awaitBriefly()
     }
 
     /** The patient's appointments (all statuses), soonest first. */

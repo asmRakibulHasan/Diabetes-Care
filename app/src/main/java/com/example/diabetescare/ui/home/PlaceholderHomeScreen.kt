@@ -19,8 +19,8 @@ import com.example.diabetescare.ui.theme.Background
 import com.example.diabetescare.ui.theme.TextSecondary
 
 /**
- * Temporary signed-in screen: the doctor dashboard and the patient Profile tab use it until
- * they are built. [extra] holds screen-specific controls (e.g. the debug demo-data button).
+ * Temporary signed-in screen: the doctor's Profile tab uses it until Doctor account is built.
+ * [extra] holds screen-specific controls.
  */
 @Composable
 fun PlaceholderHomeScreen(

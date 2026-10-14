@@ -36,7 +36,6 @@ import com.example.diabetescare.ui.auth.FormMessage
 import com.example.diabetescare.ui.components.BottomNavItem
 import com.example.diabetescare.ui.components.DcBottomBar
 import com.example.diabetescare.ui.components.SecondaryButton
-import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.navigation.DoctorsTab
 import com.example.diabetescare.ui.navigation.HomeTab
 import com.example.diabetescare.ui.navigation.LogTab
@@ -51,6 +50,9 @@ import com.example.diabetescare.ui.patient.log.LogGlucoseViewModel
 import com.example.diabetescare.ui.patient.log.LogScreen
 import com.example.diabetescare.ui.patient.log.LogSegment
 import com.example.diabetescare.ui.patient.log.MealActivityViewModel
+import com.example.diabetescare.ui.patient.profile.ProfileActions
+import com.example.diabetescare.ui.patient.profile.ProfileScreen
+import com.example.diabetescare.ui.patient.profile.ProfileViewModel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
@@ -148,7 +150,11 @@ fun PatientShell(
                 FindDoctorScreen(appViewModel { FindDoctorViewModel(it.doctorRepository) }, onOpenDoctor = navigator.doctorProfile)
             }
             composable<ProfileTab> {
-                PlaceholderHomeScreen("Profile", email, onSignOut = navigator.signOut) {
+                ProfileScreen(
+                    appViewModel { ProfileViewModel(it.patientRepository, it.doctorRepository, uid) },
+                    email = email,
+                    actions = ProfileActions(editTargets = navigator.reminders, signOut = navigator.signOut),
+                ) {
                     if (BuildConfig.DEBUG) DemoDataButton(uid)
                 }
             }

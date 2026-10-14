@@ -87,6 +87,43 @@ fun RoleCard(
     }
 }
 
+/**
+ * Radio card with room for a longer explanation (Profile: "Private" / "Share with my doctors").
+ * Unlike [RoleCard] it grows with its text and tints the background when selected.
+ */
+@Composable
+fun RadioCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) SelectedCardTint else Surface)
+            .border(
+                if (selected) BorderStroke(1.5.dp, Primary) else BorderStroke(1.dp, CardBorder),
+                MaterialTheme.shapes.medium,
+            )
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        IconTile(icon, size = 40.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+        }
+        Box(Modifier.padding(top = 2.dp)) { RadioDot(selected) }
+    }
+}
+
+private val SelectedCardTint = Color(0xFFF5F8FF)
+
 @Composable
 fun IconTile(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     Box(
