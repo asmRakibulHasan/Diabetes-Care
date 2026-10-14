@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -105,11 +108,14 @@ fun HomeScreen(vm: HomeViewModel, actions: HomeActions) {
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Header(state.firstName)
+        // On an error show only the message and the actions, never defaults that look like real data.
         state.error?.let { FormMessage(it) }
-        LatestReadingCard(state.latest, state.profile.targetLow, state.profile.targetHigh, actions)
+        if (state.error == null) LatestReadingCard(state.latest, state.profile.targetLow, state.profile.targetHigh, actions)
         QuickActions(actions)
-        DailyGoals(state, onEdit = actions.editGoals)
-        ComingUp(state.nextCheck, state.appointment, actions)
+        if (state.error == null) {
+            DailyGoals(state, onEdit = actions.editGoals)
+            ComingUp(state.nextCheck, state.appointment, actions)
+        }
     }
 }
 
@@ -171,24 +177,25 @@ private fun LatestReadingCard(reading: GlucoseReading?, targetLow: Int, targetHi
 
 @Composable
 private fun QuickActions(actions: HomeActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickAction("Log glucose", Icons.Outlined.WaterDrop, actions.logGlucose, Modifier.weight(1f))
-        QuickAction("Log meal", Icons.Outlined.Restaurant, actions.logMeal, Modifier.weight(1f))
-        QuickAction("Ask AI", Icons.Outlined.ChatBubbleOutline, actions.askAi, Modifier.weight(1f))
-        QuickAction("Book doctor", Icons.Outlined.CalendarMonth, actions.bookDoctor, Modifier.weight(1f))
+    // Equal heights that grow with large text, so two-word labels can wrap instead of being cut.
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuickAction("Log glucose", Icons.Outlined.WaterDrop, actions.logGlucose, Modifier.weight(1f).fillMaxHeight())
+        QuickAction("Log meal", Icons.Outlined.Restaurant, actions.logMeal, Modifier.weight(1f).fillMaxHeight())
+        QuickAction("Ask AI", Icons.Outlined.ChatBubbleOutline, actions.askAi, Modifier.weight(1f).fillMaxHeight())
+        QuickAction("Book doctor", Icons.Outlined.CalendarMonth, actions.bookDoctor, Modifier.weight(1f).fillMaxHeight())
     }
 }
 
 @Composable
 private fun QuickAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier) {
-    DcCard(modifier.height(92.dp), onClick = onClick) {
+    DcCard(modifier.heightIn(min = 92.dp), onClick = onClick) {
         Column(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             IconTile(icon, size = 40.dp)
-            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), textAlign = TextAlign.Center, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }

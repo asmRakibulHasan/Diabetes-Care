@@ -135,6 +135,8 @@ data class Appointment(
     val clinicName: String = "",
     val patientId: String = "",
     val patientName: String = "",
+    /** Saved on this phone but not yet on the server (offline). Not stored in Firestore. */
+    val waitingToSend: Boolean = false,
 ) {
     /** Still worth showing as "coming up": in the future and not declined or cancelled. */
     fun isUpcoming(now: Date = Date()): Boolean =

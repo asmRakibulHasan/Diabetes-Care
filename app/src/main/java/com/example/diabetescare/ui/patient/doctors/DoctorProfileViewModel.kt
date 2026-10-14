@@ -9,6 +9,7 @@ import com.example.diabetescare.data.model.DoctorProfile
 import com.example.diabetescare.data.repo.AppointmentRepository
 import com.example.diabetescare.data.repo.DoctorRepository
 import com.example.diabetescare.data.repo.PatientRepository
+import com.example.diabetescare.data.repo.RequestQueuedException
 import com.example.diabetescare.data.repo.toUserMessage
 import com.example.diabetescare.domain.Slots
 import kotlinx.coroutines.flow.SharingStarted
@@ -92,6 +93,9 @@ class DoctorProfileViewModel(
                 val name = patientRepo.observeName(uid).first()
                 val start = Date.from(day.atTime(at).atZone(zone).toInstant())
                 requestedId = appointments.request(uid, name, doctor, start)
+            } catch (e: RequestQueuedException) {
+                // Offline: Firestore sends it later. Show it (marked as waiting) rather than an error.
+                requestedId = e.appointmentId
             } catch (e: Exception) {
                 requestError = e.toUserMessage()
                 time = null

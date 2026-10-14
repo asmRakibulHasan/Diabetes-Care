@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -108,59 +109,62 @@ fun ProfileScreen(vm: ProfileViewModel, email: String?, actions: ProfileActions,
             LinkButton("Edit", onClick = vm::startEdit, enabled = state.error == null)
         }
 
-        Section("Health profile") {
-            DcCard {
-                Column {
-                    val p = state.profile
-                    LabelValueRow("Diabetes type", enumOr(p.diabetesType, DiabetesType.TYPE_2).label)
-                    HorizontalDivider(color = Divider)
-                    LabelValueRow("Medication", p.medication)
-                    HorizontalDivider(color = Divider)
-                    LabelValueRow("HbA1c", hba1cText(p.hba1c))
-                    HorizontalDivider(color = Divider)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 64.dp)
-                            .clickable(role = Role.Button, onClick = actions.editTargets)
-                            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("Daily targets", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = TextSecondary, modifier = Modifier.weight(1f))
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("${p.targetLow}–${p.targetHigh} mg/dL", style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp))
-                            Text(goalsText(p), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+        // Hidden on an error: defaults here would look real, and the sharing choice must not be tapped blind.
+        if (state.error == null) {
+            Section("Health profile") {
+                DcCard {
+                    Column {
+                        val p = state.profile
+                        LabelValueRow("Diabetes type", enumOr(p.diabetesType, DiabetesType.TYPE_2).label)
+                        HorizontalDivider(color = Divider)
+                        LabelValueRow("Medication", p.medication)
+                        HorizontalDivider(color = Divider)
+                        LabelValueRow("HbA1c", hba1cText(p.hba1c))
+                        HorizontalDivider(color = Divider)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 64.dp)
+                                .clickable(role = Role.Button, onClick = actions.editTargets)
+                                .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("Daily targets", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = TextSecondary, modifier = Modifier.weight(1f))
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("${p.targetLow}–${p.targetHigh} mg/dL", style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp))
+                                Text(goalsText(p), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            }
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
                         }
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
                     }
                 }
             }
-        }
 
-        Section("Share health data", subtitle = "Private by default. You decide who sees your data.") {
-            val sharing = state.profile.shareWithDoctors
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RadioCard(
-                    "Private",
-                    "Only you can view your health data.",
-                    Icons.Outlined.Lock,
-                    selected = !sharing,
-                    onClick = { vm.setSharing(false) },
-                )
-                RadioCard(
-                    "Share with my doctors",
-                    "Doctors you’ve booked with can view your glucose history and health information.",
-                    Icons.Outlined.MedicalServices,
-                    selected = sharing,
-                    onClick = { vm.setSharing(true) },
-                )
-            }
-            vm.sharingError?.let { FormMessage(it) }
-            if (sharing) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = OkFg, modifier = Modifier.padding(top = 2.dp).size(16.dp))
-                    Text(sharedWithText(state.doctorNames), style = MaterialTheme.typography.bodyMedium, color = NeutralFg)
+            Section("Share health data", subtitle = "Private by default. You decide who sees your data.") {
+                val sharing = state.profile.shareWithDoctors
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    RadioCard(
+                        "Private",
+                        "Only you can view your health data.",
+                        Icons.Outlined.Lock,
+                        selected = !sharing,
+                        onClick = { vm.setSharing(false) },
+                    )
+                    RadioCard(
+                        "Share with my doctors",
+                        "Doctors you’ve booked with can view your glucose history and health information.",
+                        Icons.Outlined.MedicalServices,
+                        selected = sharing,
+                        onClick = { vm.setSharing(true) },
+                    )
+                }
+                vm.sharingError?.let { FormMessage(it) }
+                if (sharing) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Outlined.Check, contentDescription = null, tint = OkFg, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+                        Text(sharedWithText(state.doctorNames), style = MaterialTheme.typography.bodyMedium, color = NeutralFg)
+                    }
                 }
             }
         }
@@ -189,9 +193,11 @@ private fun Section(title: String, subtitle: String? = null, content: @Composabl
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun EditProfileSheet(form: ProfileForm, saving: Boolean, error: String?, onSave: () -> Unit, onDismiss: () -> Unit) {
+    // Stay open while saving, so the result (or an error) isn't lost behind a hidden sheet.
+    val savingNow by rememberUpdatedState(saving)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !savingNow }),
         containerColor = Surface,
     ) {
         Column(

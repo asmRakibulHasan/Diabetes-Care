@@ -24,7 +24,7 @@ data class RequestSentUiState(
 class RequestSentViewModel(private val repo: AppointmentRepository, appointmentId: String) : ViewModel() {
 
     val state: StateFlow<RequestSentUiState> = repo.observe(appointmentId)
-        .map { RequestSentUiState(loading = false, error = if (it == null) "This appointment couldn’t be found." else null, appointment = it) }
+        .map { RequestSentUiState(loading = false, error = if (it == null) NOT_FOUND else null, appointment = it) }
         .catch { emit(RequestSentUiState(loading = false, error = it.toUserMessage())) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RequestSentUiState())
 
@@ -48,3 +48,7 @@ class RequestSentViewModel(private val repo: AppointmentRepository, appointmentI
         }
     }
 }
+
+/** Also what a request sent offline turns into if the server refuses it later (the time was taken). */
+private const val NOT_FOUND =
+    "This appointment isn’t available any more. If you booked it while offline, someone else may have taken the time; please book again."

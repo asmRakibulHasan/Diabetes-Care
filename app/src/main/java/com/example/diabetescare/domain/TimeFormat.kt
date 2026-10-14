@@ -63,9 +63,11 @@ object TimeFormat {
         return "${dt.format(shortDate)} · ${dt.format(time)}"
     }
 
+    /** "Good morning / afternoon / evening"; a plain "Hello" from midnight to 5 AM. */
     fun greeting(now: LocalTime = LocalTime.now()): String = when (now.hour) {
         in 5..11 -> "Good morning"
         in 12..16 -> "Good afternoon"
-        else -> "Good evening"
+        in 17..23 -> "Good evening"
+        else -> "Hello"
     }
 }

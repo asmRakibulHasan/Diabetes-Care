@@ -1,12 +1,17 @@
 package com.example.diabetescare.ui.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -22,7 +28,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.diabetescare.DiaCareApp
 import com.example.diabetescare.data.model.UserRole
+import com.example.diabetescare.data.repo.toUserMessage
 import com.example.diabetescare.di.appViewModel
+import com.example.diabetescare.ui.auth.FormMessage
+import com.example.diabetescare.ui.components.PrimaryButton
+import com.example.diabetescare.ui.components.SecondaryButton
 import com.example.diabetescare.ui.auth.DoctorRegisterScreen
 import com.example.diabetescare.ui.auth.PatientRegisterScreen
 import com.example.diabetescare.ui.auth.SignInScreen
@@ -58,24 +68,35 @@ fun AppNavHost(openLog: Boolean = false) {
 
     // Signed-in users skip Welcome. Work out where to start before showing the graph.
     var start by remember { mutableStateOf<Any?>(null) }
-    LaunchedEffect(Unit) {
+    var startError by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt) {
         val uid = auth.currentUserId
         start = if (uid == null) {
             Welcome
         } else {
-            when (runCatching { auth.fetchRole(uid) }.getOrNull()) {
-                UserRole.PATIENT -> PatientMain
-                UserRole.DOCTOR -> DoctorMain
-                null -> { auth.signOut(); Welcome }
+            try {
+                when (auth.fetchRole(uid)) {
+                    UserRole.PATIENT -> PatientMain
+                    UserRole.DOCTOR -> DoctorMain
+                    // The account record is missing: only then is signing out the right answer.
+                    null -> { auth.signOut(); Welcome }
+                }
+            } catch (e: Exception) {
+                // Offline on a fresh install, for example: keep the user signed in and let them retry.
+                startError = e.toUserMessage()
+                null
             }
         }
     }
 
     val startDestination = start
     if (startDestination == null) {
-        Box(Modifier.fillMaxSize().background(Background), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        StartScreen(
+            error = startError,
+            onRetry = { startError = null; attempt++ },
+            onSignOut = { container.reminderScheduler.cancelAll(); auth.signOut(); startError = null; start = Welcome },
+        )
         return
     }
 
@@ -227,5 +248,21 @@ private fun NavHostController.navigateClearingStack(route: Any) {
     navigate(route) {
         popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
+    }
+}
+
+/** Shown while the start screen is worked out; on an error, the reason with Try again and Log out. */
+@Composable
+private fun StartScreen(error: String?, onRetry: () -> Unit, onSignOut: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Background).systemBarsPadding().padding(24.dp), contentAlignment = Alignment.Center) {
+        if (error == null) {
+            CircularProgressIndicator()
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FormMessage(error)
+                PrimaryButton("Try again", onClick = onRetry)
+                SecondaryButton("Log out", onClick = onSignOut)
+            }
+        }
     }
 }

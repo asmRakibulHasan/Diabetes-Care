@@ -90,7 +90,8 @@ fun DashboardScreen(vm: DashboardViewModel, onOpenPatient: (Appointment) -> Unit
             )
             Text(LocalDate.now().format(LongDate), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         }
-        state.error?.let { FormMessage(it) }
+        // On an error show only the message, not empty lists that look like "no requests".
+        state.error?.let { FormMessage(it); return@Column }
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-15 (AI assistant)
+Last updated: 2026-10-15 (Phase 9, part 1: states and offline)
 
 ## Phases
 
@@ -18,7 +18,7 @@ Last updated: 2026-10-15 (AI assistant)
 | 6 Doctor side | Done | Dashboard, Appointments tab, Patient details, Data not shared, Doctor account |
 | 7 Privacy | Done | Security rules published (incl. booked slots); Profile & privacy tab with the sharing choice; a doctor's access checked both ways on the emulator (private → Data not shared, sharing → details) |
 | 8 AI assistant | Done | Groq (OpenAI-compatible, `openai/gpt-oss-120b`, set up like the sumath web project), chat screen, patient-data summary |
-| 9 Polish | Not started | |
+| 9 Polish | In progress | Part 1 done: app icon, late-night greeting, error and offline states. Next: large text and TalkBack |
 
 ## Screens
 
@@ -52,12 +52,13 @@ Last updated: 2026-10-15 (AI assistant)
 - **Theme:** dialogs, date and time pickers use white and brand blue (no Material purple tints); default text colour is the design navy (#172B4D) everywhere, including auth screens.
 - **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback), `ReminderReceiver` (notification channel "Glucose checks"; queues a daily reminder's next day; tap opens Log glucose) and `BootReceiver` (reschedules after reboot from a local copy). While a patient is signed in, the patient shell keeps the daily alarms in step with Firestore reminders; log out cancels them. One-off "Remind me in 2 hours / 15 minutes" alarms use the same receiver, but aren't stored, so a reboot drops them.
 - **Components:** `StepperRow` (− value +, tap the value to type it; custom value text, e.g. "9 AM"), `LabelValueRow` (label left, value right, "Not set" / "Closed" when empty), `NumberInputDialog`, `DcSwitch`, `InitialsAvatar`, `RadioCard` (radio card that grows with its text, used for the sharing choice), optional icon on `SecondaryButton`, compact `SegmentedControl` (7D / 30D / 90D in a card header); `GlucoseLineChart` (Canvas, target band, gaps for days without readings), reused later by Patient details.
+- **Start-up:** if the account's role can't be read (e.g. offline on a fresh install), the app shows the reason with Try again and Log out instead of signing the user out; it signs out only when the account record is missing.
 - **Errors:** `isPermissionDenied()` tells a rules refusal apart from other failures (Patient details turns it into Data not shared). `toUserMessage()` unwraps the CancellationException Firestore's `snapshots()` flows fail with, so live screens show the real reason instead of "Something went wrong".
 - **Navigation:** pages above the patient tabs can return to a given tab (`PatientTab`, via the `PatientMain` entry's saved state).
 - **Defaults:** new patients get 3 reminders (7:00 AM fasting, 8:30 PM after dinner, 10:30 PM bedtime off).
 - **Security rules:** `firestore.rules` (last published 2026-10-12). Adds `doctors/{id}/bookedSlots/{startMillis}`: public taken times with no patient details; created only in the same batch as the matching appointment, never overwritten (so a second request for a time fails), deleted by the doctor or the booking patient. Creating an appointment requires its slot.
 - **Debug only:** "Add demo data" on the Profile tab fills an account with 30 days of readings (3 a day, a few highs and lows) and today's activity. Demo readings have fixed ids, so pressing it again overwrites instead of duplicating.
-- **Tests:** 58 unit tests (assistant reply parsing, cut-off and rate-limit messages, not-configured check, patient summary, Markdown stripping; doctor working-hours rows and the hours check; doctor appointments grouping and status text; Patient details short status and returning-patient check, compact time; profile texts: shared-with list, goals line, HbA1c; doctor dashboard lists and greeting, upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
+- **Tests:** 59 unit tests (late-night greeting; assistant reply parsing, cut-off and rate-limit messages, not-configured check, patient summary, Markdown stripping; doctor working-hours rows and the hours check; doctor appointments grouping and status text; Patient details short status and returning-patient check, compact time; profile texts: shared-with list, goals line, HbA1c; doctor dashboard lists and greeting, upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
 
 ## Differences from the design
 
@@ -79,6 +80,10 @@ Last updated: 2026-10-15 (AI assistant)
 - Request sent: follows the appointment live, so the title, message and status chip change when the doctor approves or declines ("Awaiting confirmation" / "Confirmed" / "Declined" / "Cancelled"). The design's "We'll notify you" became "Their reply will show here and on Home" (no push notifications). Added "Cancel appointment" (with a confirm dialog; frees the slot) and, when declined, "Choose another time". Back acts like Close (goes Home). The "Appointment confirmed" look was checked after a doctor approved.
 - Doctor profile: shows the clinic address under its name. Dates are the next 5 working days with times left (design shows a Mon–Fri row); booked times are hidden; no time is preselected. If someone books the same time first, the request fails with "Someone just booked that time". Offline, the request is queued by Firestore and the app says so.
 - Profile & privacy: the sharing choice saves as soon as it's tapped (no Save button, as in the design). "Shared with Dr. …" lists every doctor in `doctorIds`, the same list the security rules check; while sharing with no bookings yet it says "No doctors yet. Doctors you book with will be able to view it." Edit opens a bottom sheet for name, age, gender, diabetes type, medication and HbA1c (the design links Edit to the sign-up form); email can't be changed. Age and gender are editable but not shown on the card (the design's card has type, medication, HbA1c and targets). Unset medication or HbA1c shows "Not set". Daily targets opens Reminders & goals.
+- App icon: the DiaCare drop (white, with a small highlight) on brand blue as an adaptive icon, with a themed (monochrome) layer and a rounded-square fallback for Android 7.x. The greeting says "Hello" from midnight to 5 AM.
+- Errors on Home, the doctor dashboard and Profile show only the message (and on Home the quick actions, on Profile Log out); before, the defaults behind the message looked like real data ("No readings yet", 0/8, "Private").
+- Offline: approving, declining and cancelling are local-first like the other writes (shown at once, sent later) instead of waiting 15 s and showing a red error. A booking made offline still waits 15 s for the server (only it knows whether the time is free), then opens Request sent with "You're offline. This is saved on this phone and will be sent when you're back online."; the note clears once it reaches the server. If the server later refuses it (the time was taken), the page says the appointment isn't available any more and to book again. Request sent retries its listener a few times when refused, because after an offline request the listener can reach the server first. Checked with airplane mode on the emulator (booking and cancelling).
+- Edit sheets (patient Profile, Doctor account) can't be swiped or tapped away while saving.
 - Doctor account (16): Edit opens a bottom sheet with the sign-up fields except email and password (name, phone, licence, specialization, clinic, address, years). Working hours' Edit opens a sheet with the 7 day switches and Opens / Closes steppers (whole hours); the hours must fit at least one 90-minute appointment and at least one day must be open; appointments already booked keep their times. Hours rows group neighbouring days with the same hours ("Monday – Friday", "Saturday – Sunday · Closed"). The design's Settings rows have no screens: "Account settings" opens the same details sheet, and "Notifications" says there are no push notifications yet (new requests show live on the dashboard).
 - Assistant (09): uses Groq instead of the plan's Firebase AI Logic, set up like the sumath web project's chat: any OpenAI-compatible provider, chosen by `chat.baseUrl`, `chat.model` and `chat.apiKey` in `local.properties` (not committed; read into `BuildConfig`). Defaults: `https://api.groq.com/openai/v1` and `openai/gpt-oss-120b`; temperature 0.3, up to 1024 tokens (the model spends some on hidden reasoning). Without a key the assistant says it isn't set up. (Firebase AI Logic was tried first; its requests were refused with "App Check token is invalid" even after enforcement was turned off in the console, so it was dropped.) Each question is sent with a system prompt (not a doctor; never changes medicines or doses; below 54 / above 250 mg/dL or feeling unwell → contact their doctor or emergency services) and a summary of the patient's data: first name, diabetes type, HbA1c, targets, goals, today's activity, the last 7 days of readings (up to 30) and the 5 latest meals. Email, surname and medication are never sent. The chat is kept in memory only (leaving the screen clears it) and the last 10 messages go with each question. A failed question goes back into the input with a plain message ("The assistant is busy. Try again in a minute." etc.). Replies are shown as plain text (stray Markdown is stripped). The greeting uses the first name; a timestamp sits above the chat, as in the design.
 - Appointments tab (no design; built in the dashboard's style): "Appointments" title, Upcoming / Past switch, appointments grouped by day ("Today", "Tomorrow", "Mon, 19 Oct"; past days use "Yesterday"). Each row shows time, patient, a status chip (Pending blue, Confirmed green, Declined red, Cancelled grey) and opens Patient details. Upcoming runs soonest first and keeps declined and cancelled ones so cancellations are visible; pending ones have Decline / Approve. Past runs newest first; a request nobody answered before its time shows "Not answered" instead of Pending.
@@ -92,11 +97,9 @@ Last updated: 2026-10-15 (AI assistant)
 ## Remaining work
 
 ### Phase 9 — Polish
-- Review empty / loading / error / offline states on every screen.
-- App icon; demo run end to end on a real phone.
-- Check the number keyboard appears on a real phone (the emulator showed letters for number fields).
-- Fix the greeting saying "Good evening" between midnight and 5 AM.
-- Accessibility pass (TalkBack labels, touch targets, font scaling).
+- Large text (font scale 1.3–2.0): replace fixed heights that clip text with minimum heights (buttons, chips, steppers, role cards, day rows, status pills, History summary and reading rows, schedule and appointment rows, Find a doctor search, Doctor profile date buttons, Log glucose value field). Home's quick-action labels are already fixed.
+- TalkBack: label the reminder switches; announce assistant replies; give Patient details' reading dots a text status; disable Decline while a request is being answered; touch targets of at least 48 dp for small chips and pills.
+- Demo run end to end on a real phone, including the number keyboard (the emulator showed letters for number fields).
 
 ### Known gaps (decide whether to fix)
 - One-off "Remind me in 2 hours / 15 minutes" alarms are lost if the phone restarts first (daily reminders survive).
@@ -106,6 +109,8 @@ Last updated: 2026-10-15 (AI assistant)
 - `doctorIds` only grows: a doctor stays able to see shared data after the appointment is declined or cancelled (Profile lists them honestly). Could be pruned to doctors with a pending or approved appointment.
 - Renaming yourself (patient or doctor Profile) doesn't update the name already copied onto existing appointments; changing a doctor's specialization or clinic doesn't either.
 - Doctor licence verification is out of scope (anyone can sign up as a doctor).
+- Screens that stay open across midnight keep showing the day they opened (Home's activity and next check, the doctor dashboard's "today"); reopening the screen refreshes them.
+- A doctor offline with nothing cached may see Patient details as shared but empty; the "Data shared" check on the dashboard treats a network error as Private until the dashboard is reopened.
 - `USE_EXACT_ALARM` would need justifying under Google Play policy if the app were published.
 - The Groq API key is built into the APK (from `local.properties`), so anyone with the APK could extract it. Fine for a demo on your own devices; use a key made for this app, revoke it after the project, and for a published app move the call behind a server.
 - The assistant sends the patient summary to Groq with each question; mention this in the report's privacy section.
@@ -118,4 +123,3 @@ Last updated: 2026-10-15 (AI assistant)
 ## Open questions
 
 - Confirm critical thresholds 54 / 250 mg/dL with the supervisor.
-- Home greets "Good evening" between midnight and 5 AM (existing greeting logic).

@@ -140,6 +140,15 @@ fun RequestSentScreen(vm: RequestSentViewModel, onHome: () -> Unit, onChooseAnot
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 10.dp).widthIn(max = 300.dp),
                     )
+                    if (appointment.waitingToSend) {
+                        Text(
+                            "You’re offline. This is saved on this phone and will be sent when you’re back online.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NeutralFg,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 12.dp).background(NeutralTint, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
                     DetailsCard(appointment, look)
                     if (appointment.isUpcoming()) {
                         TextButton(onClick = { confirmCancel = true }, enabled = !vm.cancelling, modifier = Modifier.padding(top = 12.dp)) {

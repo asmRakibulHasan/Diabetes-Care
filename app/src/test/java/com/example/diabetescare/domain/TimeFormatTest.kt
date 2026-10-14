@@ -3,6 +3,7 @@ package com.example.diabetescare.domain
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Date
 
@@ -32,5 +33,12 @@ class TimeFormatTest {
         assertEquals("7:00 AM", TimeFormat.compact(at(today, 7, 0), ZoneOffset.UTC, today))
         assertEquals("Yest. 2:30 PM", TimeFormat.compact(at(today.minusDays(1), 14, 30), ZoneOffset.UTC, today))
         assertEquals("2 Oct", TimeFormat.compact(at(today.minusDays(2), 9, 0), ZoneOffset.UTC, today))
+    }
+
+    @Test fun greetingSaysHelloAfterMidnight() {
+        assertEquals("Hello", TimeFormat.greeting(LocalTime.of(2, 30)))
+        assertEquals("Good morning", TimeFormat.greeting(LocalTime.of(5, 0)))
+        assertEquals("Good afternoon", TimeFormat.greeting(LocalTime.of(16, 59)))
+        assertEquals("Good evening", TimeFormat.greeting(LocalTime.of(23, 59)))
     }
 }

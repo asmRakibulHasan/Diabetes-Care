@@ -31,7 +31,7 @@ private fun Throwable.messageFor(): String = when (this) {
     is IncompleteAccountException -> "This account isn't fully set up. Please create the account again."
     is SlotTakenException -> "Someone just booked that time. Please choose another."
     is AssistantException -> message ?: "The assistant couldn’t answer. Please try again."
-    is RequestQueuedException -> "You seem to be offline. Your request will be sent when you're back online; check Home later."
+    is RequestQueuedException -> "You seem to be offline. This will be sent when you're back online."
     is FirebaseAuthUserCollisionException -> "This email is already registered. Try signing in."
     is FirebaseAuthWeakPasswordException -> "Password is too weak. Use at least 6 characters."
     is FirebaseAuthInvalidUserException,
