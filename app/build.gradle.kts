@@ -1,9 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.google.services)
 }
+
+// Chat assistant settings come from local.properties (not committed), like the .env of the sumath web
+// project: chat.baseUrl, chat.model, chat.apiKey. With no key the assistant says it isn't set up.
+// The key ends up inside the APK, which is fine for a demo but not for a published app.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+fun localProp(key: String, default: String = "") = localProps.getProperty(key, default).trim()
 
 android {
     namespace = "com.example.diabetescare"
@@ -21,6 +31,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "CHAT_BASE_URL", "\"${localProp("chat.baseUrl", "https://api.groq.com/openai/v1")}\"")
+        buildConfigField("String", "CHAT_MODEL", "\"${localProp("chat.model", "openai/gpt-oss-120b")}\"")
+        buildConfigField("String", "CHAT_API_KEY", "\"${localProp("chat.apiKey")}\"")
     }
 
     buildTypes {

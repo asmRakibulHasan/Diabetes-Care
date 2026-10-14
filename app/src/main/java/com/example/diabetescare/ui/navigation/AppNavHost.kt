@@ -27,12 +27,13 @@ import com.example.diabetescare.ui.auth.DoctorRegisterScreen
 import com.example.diabetescare.ui.auth.PatientRegisterScreen
 import com.example.diabetescare.ui.auth.SignInScreen
 import com.example.diabetescare.ui.auth.WelcomeScreen
-import com.example.diabetescare.ui.home.ComingSoonScreen
 import com.example.diabetescare.ui.doctor.DoctorNavigator
 import com.example.diabetescare.ui.doctor.DoctorShell
 import com.example.diabetescare.ui.doctor.patient.PatientDetailsScreen
 import com.example.diabetescare.ui.doctor.patient.PatientDetailsViewModel
 import com.example.diabetescare.ui.patient.PatientNavigator
+import com.example.diabetescare.ui.patient.assistant.AssistantScreen
+import com.example.diabetescare.ui.patient.assistant.AssistantViewModel
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileScreen
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileViewModel
 import com.example.diabetescare.ui.patient.doctors.RequestSentScreen
@@ -182,7 +183,10 @@ fun AppNavHost(openLog: Boolean = false) {
                 },
             )
         }
-        composable<Assistant> { ComingSoonScreen("Diabetes Assistant", onBack = { navController.popBackStack() }) }
+        composable<Assistant> {
+            val uid = auth.currentUserId ?: return@composable
+            AssistantScreen(appViewModel { AssistantViewModel(it.patientRepository, it.assistantRepository, uid) }, onBack = { navController.popBackStack() })
+        }
         composable<DoctorMain> {
             val uid = auth.currentUserId
             if (uid == null) {

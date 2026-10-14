@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-15 (Doctor account)
+Last updated: 2026-10-15 (AI assistant)
 
 ## Phases
 
@@ -17,7 +17,7 @@ Last updated: 2026-10-15 (Doctor account)
 | 5 Doctors & booking | Done | Find a doctor, Doctor profile (booking), Request sent (live status, cancel) |
 | 6 Doctor side | Done | Dashboard, Appointments tab, Patient details, Data not shared, Doctor account |
 | 7 Privacy | Done | Security rules published (incl. booked slots); Profile & privacy tab with the sharing choice; a doctor's access checked both ways on the emulator (private → Data not shared, sharing → details) |
-| 8 AI assistant | Not started | |
+| 8 AI assistant | Done | Groq (OpenAI-compatible, `openai/gpt-oss-120b`, set up like the sumath web project), chat screen, patient-data summary |
 | 9 Polish | Not started | |
 
 ## Screens
@@ -34,7 +34,7 @@ Last updated: 2026-10-15 (Doctor account)
 | 06 | Glucose history | Done |
 | 07 | Reminders & goals | Done |
 | 08 | Meal & activity | Done (Log tab, "Meal & activity" segment) |
-| 09 | Assistant | Placeholder |
+| 09 | Assistant | Done (opened from Home and Result "Ask AI") |
 | 10 | Find a doctor | Done (Doctors tab) |
 | 11 | Doctor profile | Done |
 | 11b | Request sent | Done (also opened from Home's appointment card) |
@@ -47,7 +47,7 @@ Last updated: 2026-10-15 (Doctor account)
 
 ## Built so far (beyond screens)
 
-- **Data:** `AuthRepository`, `DoctorRepository` (all doctors, one doctor, booked slots, whether the doctor may read a patient's data; `updateDetails` (name on `users` + professional details, one batch) and `setHours`), `PatientRepository` also has the newest N readings and meals (Patient details). `AppointmentRepository` (request: appointment + booked slot + `doctorIds` in one batch, waits for the server; observe one appointment live; a doctor's appointments; approve; decline and cancel each change the status and free the slot in one batch), `PatientRepository` (live Firestore flows for name, profile, latest reading, readings since a date, today's activity, reminders, appointments; `addReading`, `addMeal`, `setActivity`, `saveRemindersAndGoals` (one batch), `updateProfile` (name on `users` + health profile, one batch) and `setSharing` wait at most 3 s for the server, so offline saves don't hang).
+- **Data:** `AssistantRepository` (any OpenAI-compatible `/chat/completions` endpoint, Groq by default; sends the system prompt + patient summary + the last 10 messages; maps 401/403/404/429, timeouts and offline to plain messages), `AuthRepository`, `DoctorRepository` (all doctors, one doctor, booked slots, whether the doctor may read a patient's data; `updateDetails` (name on `users` + professional details, one batch) and `setHours`), `PatientRepository` also has the newest N readings and meals (Patient details). `AppointmentRepository` (request: appointment + booked slot + `doctorIds` in one batch, waits for the server; observe one appointment live; a doctor's appointments; approve; decline and cancel each change the status and free the slot in one batch), `PatientRepository` (live Firestore flows for name, profile, latest reading, readings since a date, today's activity, reminders, appointments; `addReading`, `addMeal`, `setActivity`, `saveRemindersAndGoals` (one batch), `updateProfile` (name on `users` + health profile, one batch) and `setSharing` wait at most 3 s for the server, so offline saves don't hang).
 - **Logic:** `GlucoseClassifier` (critical < 54 or > 250 mg/dL), next-reminder logic, date formatting, `Stats` (daily/weekly buckets, average/high/low, readings by day), `Slots` (a doctor's slot times, open slots on a day, next available day).
 - **Theme:** dialogs, date and time pickers use white and brand blue (no Material purple tints); default text colour is the design navy (#172B4D) everywhere, including auth screens.
 - **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback), `ReminderReceiver` (notification channel "Glucose checks"; queues a daily reminder's next day; tap opens Log glucose) and `BootReceiver` (reschedules after reboot from a local copy). While a patient is signed in, the patient shell keeps the daily alarms in step with Firestore reminders; log out cancels them. One-off "Remind me in 2 hours / 15 minutes" alarms use the same receiver, but aren't stored, so a reboot drops them.
@@ -57,7 +57,7 @@ Last updated: 2026-10-15 (Doctor account)
 - **Defaults:** new patients get 3 reminders (7:00 AM fasting, 8:30 PM after dinner, 10:30 PM bedtime off).
 - **Security rules:** `firestore.rules` (last published 2026-10-12). Adds `doctors/{id}/bookedSlots/{startMillis}`: public taken times with no patient details; created only in the same batch as the matching appointment, never overwritten (so a second request for a time fails), deleted by the doctor or the booking patient. Creating an appointment requires its slot.
 - **Debug only:** "Add demo data" on the Profile tab fills an account with 30 days of readings (3 a day, a few highs and lows) and today's activity. Demo readings have fixed ids, so pressing it again overwrites instead of duplicating.
-- **Tests:** 52 unit tests (doctor working-hours rows and the hours check; doctor appointments grouping and status text; Patient details short status and returning-patient check, compact time; profile texts: shared-with list, goals line, HbA1c; doctor dashboard lists and greeting, upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
+- **Tests:** 58 unit tests (assistant reply parsing, cut-off and rate-limit messages, not-configured check, patient summary, Markdown stripping; doctor working-hours rows and the hours check; doctor appointments grouping and status text; Patient details short status and returning-patient check, compact time; profile texts: shared-with list, goals line, HbA1c; doctor dashboard lists and greeting, upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
 
 ## Differences from the design
 
@@ -80,6 +80,7 @@ Last updated: 2026-10-15 (Doctor account)
 - Doctor profile: shows the clinic address under its name. Dates are the next 5 working days with times left (design shows a Mon–Fri row); booked times are hidden; no time is preselected. If someone books the same time first, the request fails with "Someone just booked that time". Offline, the request is queued by Firestore and the app says so.
 - Profile & privacy: the sharing choice saves as soon as it's tapped (no Save button, as in the design). "Shared with Dr. …" lists every doctor in `doctorIds`, the same list the security rules check; while sharing with no bookings yet it says "No doctors yet. Doctors you book with will be able to view it." Edit opens a bottom sheet for name, age, gender, diabetes type, medication and HbA1c (the design links Edit to the sign-up form); email can't be changed. Age and gender are editable but not shown on the card (the design's card has type, medication, HbA1c and targets). Unset medication or HbA1c shows "Not set". Daily targets opens Reminders & goals.
 - Doctor account (16): Edit opens a bottom sheet with the sign-up fields except email and password (name, phone, licence, specialization, clinic, address, years). Working hours' Edit opens a sheet with the 7 day switches and Opens / Closes steppers (whole hours); the hours must fit at least one 90-minute appointment and at least one day must be open; appointments already booked keep their times. Hours rows group neighbouring days with the same hours ("Monday – Friday", "Saturday – Sunday · Closed"). The design's Settings rows have no screens: "Account settings" opens the same details sheet, and "Notifications" says there are no push notifications yet (new requests show live on the dashboard).
+- Assistant (09): uses Groq instead of the plan's Firebase AI Logic, set up like the sumath web project's chat: any OpenAI-compatible provider, chosen by `chat.baseUrl`, `chat.model` and `chat.apiKey` in `local.properties` (not committed; read into `BuildConfig`). Defaults: `https://api.groq.com/openai/v1` and `openai/gpt-oss-120b`; temperature 0.3, up to 1024 tokens (the model spends some on hidden reasoning). Without a key the assistant says it isn't set up. (Firebase AI Logic was tried first; its requests were refused with "App Check token is invalid" even after enforcement was turned off in the console, so it was dropped.) Each question is sent with a system prompt (not a doctor; never changes medicines or doses; below 54 / above 250 mg/dL or feeling unwell → contact their doctor or emergency services) and a summary of the patient's data: first name, diabetes type, HbA1c, targets, goals, today's activity, the last 7 days of readings (up to 30) and the 5 latest meals. Email, surname and medication are never sent. The chat is kept in memory only (leaving the screen clears it) and the last 10 messages go with each question. A failed question goes back into the input with a plain message ("The assistant is busy. Try again in a minute." etc.). Replies are shown as plain text (stray Markdown is stripped). The greeting uses the first name; a timestamp sits above the chat, as in the design.
 - Appointments tab (no design; built in the dashboard's style): "Appointments" title, Upcoming / Past switch, appointments grouped by day ("Today", "Tomorrow", "Mon, 19 Oct"; past days use "Yesterday"). Each row shows time, patient, a status chip (Pending blue, Confirmed green, Declined red, Cancelled grey) and opens Patient details. Upcoming runs soonest first and keeps declined and cancelled ones so cancellations are visible; pending ones have Decline / Approve. Past runs newest first; a request nobody answered before its time shows "Not answered" instead of Pending.
 - Patient details / Data not shared: one page that shows whichever the rules allow; it covers the doctor's bottom bar like other full pages. It reads live, so if the patient stops sharing while it's open it switches to Data not shared (reasoned from the listeners; not tried with two devices). If they start sharing, the doctor has to reopen it. The Latest card says "In range / Low / High / Very low / Very high" (shorter than the Result labels, to fit). The average is always the last 7 days, whatever range the chart shows. Recent readings are the newest 3 ("7:00 AM", "Yest. 2:30 PM" or "6 Oct"); meals are the newest 2, newest first; a "Today's activity" caption was added above the goal bars. HbA1c or readings missing show "–" with "Not recorded" / "No readings". The locked header's line under the name is "New patient", or "Returning patient" if this doctor approved an earlier visit (the design only shows "New patient").
 - Log glucose: reading type starts unselected and must be chosen (design shows "After meal" preselected); future dates and times are blocked; notes are capped at 200 characters.
@@ -89,10 +90,6 @@ Last updated: 2026-10-15 (Doctor account)
 `patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard), `claude.profile.test@diacare.dev` (throwaway patient "Claude Profile": demo data, one meal, sharing on; cancelled a slot with Dr. Claude Test, so that doctor is still in its `doctorIds`; with Dr. Claude Details: 15 Oct 9:00 AM and 16 Oct 10:30 AM approved, 19 Oct 12:00 PM declined), `claude.details.test@diacare.dev` (throwaway doctor "Dr. Claude Details", clinic "For testing only", made while testing Patient details). Passwords are not stored in the repo.
 
 ## Remaining work
-
-### Phase 8 — AI assistant
-- Add Firebase AI Logic (Gemini Developer API, free tier); enable it in the console.
-- Assistant screen (09): chat bubbles, input, permanent disclaimer, "Uses your readings, meals and goals"; a context block from the last 7 days; in-memory chat only; friendly error when the free tier is busy. "Ask AI" on Home and Result already open it.
 
 ### Phase 9 — Polish
 - Review empty / loading / error / offline states on every screen.
@@ -110,11 +107,13 @@ Last updated: 2026-10-15 (Doctor account)
 - Renaming yourself (patient or doctor Profile) doesn't update the name already copied onto existing appointments; changing a doctor's specialization or clinic doesn't either.
 - Doctor licence verification is out of scope (anyone can sign up as a doctor).
 - `USE_EXACT_ALARM` would need justifying under Google Play policy if the app were published.
+- The Groq API key is built into the APK (from `local.properties`), so anyone with the APK could extract it. Fine for a demo on your own devices; use a key made for this app, revoke it after the project, and for a published app move the call behind a server.
+- The assistant sends the patient summary to Groq with each question; mention this in the report's privacy section.
+- Firebase AI Logic is still switched on in the Firebase console (unused, App Check enforcement off); it can be turned off.
 
 ## Next up
 
-1. Phase 8 AI assistant.
-2. Phase 9 polish.
+1. Phase 9 polish.
 
 ## Open questions
 
