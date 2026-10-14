@@ -25,6 +25,12 @@ service cloud.firestore {
     match /patients/{pid} {
       allow read: if isMe(pid) || doctorCanSee(pid);
       allow write: if isMe(pid);
+      // After declining, a doctor may take themselves off doctorIds (and change nothing else),
+      // so a declined booking no longer gives access. The patient removes doctors on cancel.
+      allow update: if isDoctor()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["doctorIds"])
+        && request.auth.uid in resource.data.doctorIds
+        && request.resource.data.doctorIds.toSet() == resource.data.doctorIds.toSet().difference([request.auth.uid].toSet());
 
       match /{sub}/{docId} { // readings, meals, activity, reminders
         allow read: if isMe(pid) || (sub != "reminders" && doctorCanSee(pid));

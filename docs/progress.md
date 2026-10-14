@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-15 (Phase 9, part 2: large text and TalkBack)
+Last updated: 2026-10-15 (doctor access ends with the last active booking)
 
 ## Phases
 
@@ -53,10 +53,11 @@ Last updated: 2026-10-15 (Phase 9, part 2: large text and TalkBack)
 - **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback), `ReminderReceiver` (notification channel "Glucose checks"; queues a daily reminder's next day; tap opens Log glucose) and `BootReceiver` (reschedules after reboot from a local copy). While a patient is signed in, the patient shell keeps the daily alarms in step with Firestore reminders; log out cancels them. One-off "Remind me in 2 hours / 15 minutes" alarms use the same receiver, but aren't stored, so a reboot drops them.
 - **Components:** `ChipGrid` (equal-width choice chips; fewer per row above font scale 1.3), `StepperRow` (− value +, tap the value to type it; custom value text, e.g. "9 AM"), `LabelValueRow` (label left, value right, "Not set" / "Closed" when empty), `NumberInputDialog`, `DcSwitch`, `InitialsAvatar`, `RadioCard` (radio card that grows with its text, used for the sharing choice), optional icon on `SecondaryButton`, compact `SegmentedControl` (7D / 30D / 90D in a card header); `GlucoseLineChart` (Canvas, target band, gaps for days without readings), reused later by Patient details.
 - **Start-up:** if the account's role can't be read (e.g. offline on a fresh install), the app shows the reason with Try again and Log out instead of signing the user out; it signs out only when the account record is missing.
+- **Doctor access:** a doctor can see a sharing patient's data only while the patient has a pending or confirmed appointment with them. Booking adds the doctor to `doctorIds`; cancelling (patient) or declining (doctor) removes them when no other pending or confirmed appointment with that doctor remains, and the patient's app also removes any leftovers when it opens (this cleaned up old data and covers declines made offline). These checks read from the server only, so offline they remove nothing rather than trusting stale data. Checked on the emulator: cancelling one of two bookings kept access, cancelling the last removed it, and a decline locked Patient details at once.
 - **Errors:** `isPermissionDenied()` tells a rules refusal apart from other failures (Patient details turns it into Data not shared). `toUserMessage()` unwraps the CancellationException Firestore's `snapshots()` flows fail with, so live screens show the real reason instead of "Something went wrong".
 - **Navigation:** pages above the patient tabs can return to a given tab (`PatientTab`, via the `PatientMain` entry's saved state).
 - **Defaults:** new patients get 3 reminders (7:00 AM fasting, 8:30 PM after dinner, 10:30 PM bedtime off).
-- **Security rules:** `firestore.rules` (last published 2026-10-12). Adds `doctors/{id}/bookedSlots/{startMillis}`: public taken times with no patient details; created only in the same batch as the matching appointment, never overwritten (so a second request for a time fails), deleted by the doctor or the booking patient. Creating an appointment requires its slot.
+- **Security rules:** `firestore.rules` (last published 2026-10-15). A doctor may update a patient's record only to take their own id off `doctorIds` (after declining). Also adds `doctors/{id}/bookedSlots/{startMillis}`: public taken times with no patient details; created only in the same batch as the matching appointment, never overwritten (so a second request for a time fails), deleted by the doctor or the booking patient. Creating an appointment requires its slot.
 - **Debug only:** "Add demo data" on the Profile tab fills an account with 30 days of readings (3 a day, a few highs and lows) and today's activity. Demo readings have fixed ids, so pressing it again overwrites instead of duplicating.
 - **Tests:** 59 unit tests (late-night greeting; assistant reply parsing, cut-off and rate-limit messages, not-configured check, patient summary, Markdown stripping; doctor working-hours rows and the hours check; doctor appointments grouping and status text; Patient details short status and returning-patient check, compact time; profile texts: shared-with list, goals line, HbA1c; doctor dashboard lists and greeting, upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
 
@@ -94,7 +95,7 @@ Last updated: 2026-10-15 (Phase 9, part 2: large text and TalkBack)
 
 ## Test accounts (Firebase Auth)
 
-`patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard), `claude.profile.test@diacare.dev` (throwaway patient "Claude Profile": demo data, one meal, sharing on; cancelled a slot with Dr. Claude Test, so that doctor is still in its `doctorIds`; with Dr. Claude Details: 15 Oct 9:00 AM and 16 Oct 10:30 AM approved; 19 Oct 12:00 PM and 20 Oct 1:30 PM declined; 20 Oct 3:00 PM cancelled — the last two came from offline tests), `claude.details.test@diacare.dev` (throwaway doctor "Dr. Claude Details", clinic "For testing only", made while testing Patient details). Passwords are not stored in the repo.
+`patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard), `claude.profile.test@diacare.dev` (throwaway patient "Claude Profile": demo data, one meal, sharing on; all its test bookings with Dr. Claude Details and Test Doctor are now cancelled or declined, so no doctor can see its data), `claude.details.test@diacare.dev` (throwaway doctor "Dr. Claude Details", clinic "For testing only", made while testing Patient details). Passwords are not stored in the repo.
 
 ## Remaining work
 
@@ -106,7 +107,7 @@ Last updated: 2026-10-15 (Phase 9, part 2: large text and TalkBack)
 - Pending requests whose time has passed drop off the dashboard; the Appointments tab lists them under Past as "Not answered". The patient's side still shows "Awaiting confirmation" if they open it.
 - "Next available" on Find a doctor doesn't subtract booked slots.
 - Doctor ratings: no reviews feature, so every doctor shows "New".
-- `doctorIds` only grows: a doctor stays able to see shared data after the appointment is declined or cancelled (Profile lists them honestly). Could be pruned to doctors with a pending or approved appointment.
+- A patient can open only their next appointment (Home's card, or Request sent right after booking), so a later one can't be viewed or cancelled until the earlier ones pass. A "My appointments" list would fix this.
 - Renaming yourself (patient or doctor Profile) doesn't update the name already copied onto existing appointments; changing a doctor's specialization or clinic doesn't either.
 - Doctor licence verification is out of scope (anyone can sign up as a doctor).
 - Screens that stay open across midnight keep showing the day they opened (Home's activity and next check, the doctor dashboard's "today"); reopening the screen refreshes them.
@@ -119,7 +120,7 @@ Last updated: 2026-10-15 (Phase 9, part 2: large text and TalkBack)
 ## Next up
 
 1. Demo run on a real phone (Phase 9).
-2. Decide the known gaps above, e.g. whether a doctor should keep access after a cancelled or declined booking.
+2. Consider a patient "My appointments" list (see known gaps).
 
 ## Open questions
 

@@ -94,6 +94,8 @@ fun PatientShell(
     var logSegment by rememberSaveable { mutableStateOf(LogSegment.GLUCOSE) }
     // Keep the phone's daily alarms in step with the reminders saved in Firestore.
     val container = (LocalContext.current.applicationContext as DiaCareApp).container
+    // Doctors whose bookings were all cancelled or declined lose access to shared data (best effort, needs the server).
+    LaunchedEffect(uid) { runCatching { container.appointmentRepository.removeStaleDoctors(uid) } }
     LaunchedEffect(uid) {
         container.patientRepository.observeReminders(uid)
             .catch { /* keep the alarms already scheduled */ }
