@@ -1,9 +1,12 @@
 package com.example.diabetescare.data.repo
 
 import com.example.diabetescare.data.model.DoctorProfile
+import com.example.diabetescare.data.model.Specialization
+import com.example.diabetescare.data.model.Weekday
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -31,6 +34,42 @@ class DoctorRepository(private val db: FirebaseFirestore) {
         true
     } catch (e: FirebaseFirestoreException) {
         if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) false else throw e
+    }
+
+    /** Saves the account page's details sheet in one batch: the name (on `users` too) and the professional details. */
+    suspend fun updateDetails(
+        uid: String,
+        name: String,
+        phone: String?,
+        specialization: Specialization,
+        licenseNo: String,
+        clinicName: String,
+        clinicAddress: String,
+        yearsExperience: Int,
+    ) {
+        db.batch()
+            .update(db.collection("users").document(uid), "name", name)
+            .set(
+                db.collection("doctors").document(uid),
+                mapOf(
+                    "name" to name, "phone" to phone,
+                    "specialization" to specialization.label, "category" to specialization.category.name,
+                    "licenseNo" to licenseNo, "clinicName" to clinicName, "clinicAddress" to clinicAddress,
+                    "yearsExperience" to yearsExperience,
+                ),
+                SetOptions.merge(),
+            )
+            .commit().awaitBriefly()
+    }
+
+    /** Working days and hours. Appointments already booked keep their times. */
+    suspend fun setHours(uid: String, workingDays: Map<Weekday, Boolean>, startHour: Int, endHour: Int) {
+        db.collection("doctors").document(uid)
+            .set(
+                mapOf("workingDays" to workingDays.mapKeys { it.key.name }, "startHour" to startHour, "endHour" to endHour),
+                SetOptions.merge(),
+            )
+            .awaitBriefly()
     }
 
     /** Start times (epoch millis) already taken with this doctor from [since] on. */

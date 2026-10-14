@@ -23,11 +23,12 @@ import com.example.diabetescare.data.model.Appointment
 import com.example.diabetescare.di.appViewModel
 import com.example.diabetescare.ui.components.BottomNavItem
 import com.example.diabetescare.ui.components.DcBottomBar
+import com.example.diabetescare.ui.doctor.account.DoctorAccountScreen
+import com.example.diabetescare.ui.doctor.account.DoctorAccountViewModel
 import com.example.diabetescare.ui.doctor.appointments.AppointmentsScreen
 import com.example.diabetescare.ui.doctor.appointments.AppointmentsViewModel
 import com.example.diabetescare.ui.doctor.dashboard.DashboardScreen
 import com.example.diabetescare.ui.doctor.dashboard.DashboardViewModel
-import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.navigation.AppointmentsTab
 import com.example.diabetescare.ui.navigation.DashboardTab
 import com.example.diabetescare.ui.navigation.DoctorAccountTab
@@ -46,7 +47,7 @@ data class DoctorNavigator(
 )
 
 @Composable
-fun DoctorShell(uid: String, email: String?, navigator: DoctorNavigator) {
+fun DoctorShell(uid: String, navigator: DoctorNavigator) {
     val tabNav = rememberNavController()
     val entry by tabNav.currentBackStackEntryAsState()
     val selected = tabs.indexOfFirst { tab -> entry?.destination?.hasRoute(tab::class) == true }.coerceAtLeast(0)
@@ -62,7 +63,9 @@ fun DoctorShell(uid: String, email: String?, navigator: DoctorNavigator) {
             composable<AppointmentsTab> {
                 AppointmentsScreen(appViewModel { AppointmentsViewModel(it.appointmentRepository, uid) }, onOpenPatient = navigator.patient)
             }
-            composable<DoctorAccountTab> { PlaceholderHomeScreen("Profile", email, onSignOut = navigator.signOut) }
+            composable<DoctorAccountTab> {
+                DoctorAccountScreen(appViewModel { DoctorAccountViewModel(it.doctorRepository, uid) }, onSignOut = navigator.signOut)
+            }
         }
     }
 }

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
@@ -37,7 +37,7 @@ import java.util.Locale
 
 /**
  * One row of a stepper card: label and caption, then − value +. Tapping the value calls
- * [onValueClick] (e.g. to type a number) when given. The value stays within [range].
+ * [onValueClick] (e.g. to type a number) when given. The value stays within [range]; [format] turns it into text.
  */
 @Composable
 fun StepperRow(
@@ -50,6 +50,7 @@ fun StepperRow(
     showDivider: Boolean,
     enabled: Boolean = true,
     onValueClick: (() -> Unit)? = null,
+    format: (Int) -> String = { NumberFormat.getIntegerInstance(Locale.US).format(it) },
 ) {
     Column {
         Row(
@@ -68,7 +69,7 @@ fun StepperRow(
             )
             Box(
                 Modifier
-                    .width(60.dp)
+                    .widthIn(min = 60.dp)
                     .height(44.dp)
                     .then(
                         if (onValueClick != null && enabled) {
@@ -80,7 +81,7 @@ fun StepperRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    NumberFormat.getIntegerInstance(Locale.US).format(value),
+                    format(value),
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 17.sp),
                     textAlign = TextAlign.Center,
                     maxLines = 1,

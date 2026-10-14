@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -295,5 +296,24 @@ fun DcCard(
         Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, color = Surface, border = border, content = content)
     } else {
         Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = Surface, border = border, content = content)
+    }
+}
+
+/** Card row: label on the left, value on the right; [empty] in grey when there is no value. */
+@Composable
+fun LabelValueRow(label: String, value: String?, empty: String = "Not set") {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = TextSecondary)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (value.isNullOrBlank()) {
+                Text(empty, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = TextSecondary)
+            } else {
+                Text(value, style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp), textAlign = TextAlign.End)
+            }
+        }
     }
 }

@@ -213,7 +213,7 @@ class PatientRepository(private val db: FirebaseFirestore) {
  * Firestore applies a write to the local cache at once and, offline, syncs it later.
  * So wait only briefly for the server; errors such as a denied write still surface.
  */
-private suspend fun Task<Void>.awaitBriefly() {
+internal suspend fun Task<Void>.awaitBriefly() {
     withTimeoutOrNull(3_000L) { await() }
 }
 

@@ -129,7 +129,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 /** Read-only field that opens a menu; a fixed list keeps the "Find a doctor" filters reliable. */
 @Composable
-private fun SpecializationField(
+internal fun SpecializationField(
     selected: Specialization?,
     onSelect: (Specialization) -> Unit,
     error: String?,

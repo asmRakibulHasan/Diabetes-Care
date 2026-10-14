@@ -47,7 +47,8 @@ object Slots {
         return "$dayText, ${hour(doctor.startHour)} – ${hour(doctor.endHour)}"
     }
 
-    private fun hour(h: Int): String = when {
+    /** "9 AM", "12 PM", "5 PM". */
+    fun hour(h: Int): String = when {
         h == 0 || h == 24 -> "12 AM"
         h < 12 -> "$h AM"
         h == 12 -> "12 PM"

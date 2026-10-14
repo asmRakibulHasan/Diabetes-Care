@@ -56,6 +56,7 @@ import com.example.diabetescare.ui.auth.FormMessage
 import com.example.diabetescare.ui.components.DcCard
 import com.example.diabetescare.ui.components.DcChoiceChip
 import com.example.diabetescare.ui.components.DcTextField
+import com.example.diabetescare.ui.components.LabelValueRow
 import com.example.diabetescare.ui.components.LinkButton
 import com.example.diabetescare.ui.components.PrimaryButton
 import com.example.diabetescare.ui.components.RadioCard
@@ -111,11 +112,11 @@ fun ProfileScreen(vm: ProfileViewModel, email: String?, actions: ProfileActions,
             DcCard {
                 Column {
                     val p = state.profile
-                    InfoRow("Diabetes type", enumOr(p.diabetesType, DiabetesType.TYPE_2).label)
+                    LabelValueRow("Diabetes type", enumOr(p.diabetesType, DiabetesType.TYPE_2).label)
                     HorizontalDivider(color = Divider)
-                    InfoRow("Medication", p.medication)
+                    LabelValueRow("Medication", p.medication)
                     HorizontalDivider(color = Divider)
-                    InfoRow("HbA1c", hba1cText(p.hba1c))
+                    LabelValueRow("HbA1c", hba1cText(p.hba1c))
                     HorizontalDivider(color = Divider)
                     Row(
                         Modifier
@@ -181,25 +182,6 @@ private fun Section(title: String, subtitle: String? = null, content: @Composabl
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = TextSecondary) }
         }
         content()
-    }
-}
-
-/** Label on the left, value on the right; "Not set" when there is no value. */
-@Composable
-private fun InfoRow(label: String, value: String?) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = TextSecondary)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            if (value.isNullOrBlank()) {
-                Text("Not set", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = TextSecondary)
-            } else {
-                Text(value, style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp))
-            }
-        }
     }
 }
 

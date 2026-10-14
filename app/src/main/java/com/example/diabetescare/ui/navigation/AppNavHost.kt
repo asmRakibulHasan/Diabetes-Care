@@ -190,7 +190,6 @@ fun AppNavHost(openLog: Boolean = false) {
             } else {
                 DoctorShell(
                     uid = uid,
-                    email = auth.currentEmail,
                     navigator = DoctorNavigator(
                         patient = { navController.navigate(PatientDetails(it.patientId, it.patientName, it.startAt.time)) },
                         signOut = signOut,
