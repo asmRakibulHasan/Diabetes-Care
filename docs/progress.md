@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-15 (Phase 9, part 1: states and offline)
+Last updated: 2026-10-15 (Phase 9, part 2: large text and TalkBack)
 
 ## Phases
 
@@ -18,7 +18,7 @@ Last updated: 2026-10-15 (Phase 9, part 1: states and offline)
 | 6 Doctor side | Done | Dashboard, Appointments tab, Patient details, Data not shared, Doctor account |
 | 7 Privacy | Done | Security rules published (incl. booked slots); Profile & privacy tab with the sharing choice; a doctor's access checked both ways on the emulator (private → Data not shared, sharing → details) |
 | 8 AI assistant | Done | Groq (OpenAI-compatible, `openai/gpt-oss-120b`, set up like the sumath web project), chat screen, patient-data summary |
-| 9 Polish | In progress | Part 1 done: app icon, late-night greeting, error and offline states. Next: large text and TalkBack |
+| 9 Polish | Nearly done | App icon, late-night greeting, error and offline states, large text (checked at font scale 2.0) and TalkBack labels. Left: a demo run on a real phone |
 
 ## Screens
 
@@ -51,7 +51,7 @@ Last updated: 2026-10-15 (Phase 9, part 1: states and offline)
 - **Logic:** `GlucoseClassifier` (critical < 54 or > 250 mg/dL), next-reminder logic, date formatting, `Stats` (daily/weekly buckets, average/high/low, readings by day), `Slots` (a doctor's slot times, open slots on a day, next available day).
 - **Theme:** dialogs, date and time pickers use white and brand blue (no Material purple tints); default text colour is the design navy (#172B4D) everywhere, including auth screens.
 - **Reminders:** `ReminderScheduler` (exact alarms via `USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32, inexact fallback), `ReminderReceiver` (notification channel "Glucose checks"; queues a daily reminder's next day; tap opens Log glucose) and `BootReceiver` (reschedules after reboot from a local copy). While a patient is signed in, the patient shell keeps the daily alarms in step with Firestore reminders; log out cancels them. One-off "Remind me in 2 hours / 15 minutes" alarms use the same receiver, but aren't stored, so a reboot drops them.
-- **Components:** `StepperRow` (− value +, tap the value to type it; custom value text, e.g. "9 AM"), `LabelValueRow` (label left, value right, "Not set" / "Closed" when empty), `NumberInputDialog`, `DcSwitch`, `InitialsAvatar`, `RadioCard` (radio card that grows with its text, used for the sharing choice), optional icon on `SecondaryButton`, compact `SegmentedControl` (7D / 30D / 90D in a card header); `GlucoseLineChart` (Canvas, target band, gaps for days without readings), reused later by Patient details.
+- **Components:** `ChipGrid` (equal-width choice chips; fewer per row above font scale 1.3), `StepperRow` (− value +, tap the value to type it; custom value text, e.g. "9 AM"), `LabelValueRow` (label left, value right, "Not set" / "Closed" when empty), `NumberInputDialog`, `DcSwitch`, `InitialsAvatar`, `RadioCard` (radio card that grows with its text, used for the sharing choice), optional icon on `SecondaryButton`, compact `SegmentedControl` (7D / 30D / 90D in a card header); `GlucoseLineChart` (Canvas, target band, gaps for days without readings), reused later by Patient details.
 - **Start-up:** if the account's role can't be read (e.g. offline on a fresh install), the app shows the reason with Try again and Log out instead of signing the user out; it signs out only when the account record is missing.
 - **Errors:** `isPermissionDenied()` tells a rules refusal apart from other failures (Patient details turns it into Data not shared). `toUserMessage()` unwraps the CancellationException Firestore's `snapshots()` flows fail with, so live screens show the real reason instead of "Something went wrong".
 - **Navigation:** pages above the patient tabs can return to a given tab (`PatientTab`, via the `PatientMain` entry's saved state).
@@ -84,6 +84,8 @@ Last updated: 2026-10-15 (Phase 9, part 1: states and offline)
 - Errors on Home, the doctor dashboard and Profile show only the message (and on Home the quick actions, on Profile Log out); before, the defaults behind the message looked like real data ("No readings yet", 0/8, "Private").
 - Offline: approving, declining and cancelling are local-first like the other writes (shown at once, sent later) instead of waiting 15 s and showing a red error. A booking made offline still waits 15 s for the server (only it knows whether the time is free), then opens Request sent with "You're offline. This is saved on this phone and will be sent when you're back online."; the note clears once it reaches the server. If the server later refuses it (the time was taken), the page says the appointment isn't available any more and to book again. Request sent retries its listener a few times when refused, because after an offline request the listener can reach the server first. Checked with airplane mode on the emulator (booking and cancelling).
 - Edit sheets (patient Profile, Doctor account) can't be swiped or tapped away while saving.
+- Large text: fixed heights that held text became minimum heights (buttons, chips, steppers, role cards, day rows, status pills and chips, list rows, History summary, Find a doctor search, booking dates, bottom bar), so nothing clips; at normal size the screens look as before. The glucose input widens with the font size. Fixed-width chips and the Home quick actions shrink a long word slightly rather than breaking it, and above font scale 1.3 the meal chips go two to a row and the diabetes-type chips two to a row. Bottom bar labels stay on one line. Doctor Appointments rows show the status under the name (the name was squeezed beside it), and schedule names may use two lines. Checked on the emulator at font scale 2.0 (Home, History, Log, Meal & activity, Doctor profile, Appointments, Dashboard).
+- TalkBack: reminder switches are labelled ("Morning check, 7:00 AM"); assistant replies and "Thinking…" are announced as they arrive; Patient details' reading dots read out their status; the "Data not shared" card scrolls when large text doesn't fit. Decline is disabled while a request is being answered. The filter pills and the compact 7D / 30D / 90D switch are 44 dp touch targets, as the design spec asks.
 - Doctor account (16): Edit opens a bottom sheet with the sign-up fields except email and password (name, phone, licence, specialization, clinic, address, years). Working hours' Edit opens a sheet with the 7 day switches and Opens / Closes steppers (whole hours); the hours must fit at least one 90-minute appointment and at least one day must be open; appointments already booked keep their times. Hours rows group neighbouring days with the same hours ("Monday – Friday", "Saturday – Sunday · Closed"). The design's Settings rows have no screens: "Account settings" opens the same details sheet, and "Notifications" says there are no push notifications yet (new requests show live on the dashboard).
 - Assistant (09): uses Groq instead of the plan's Firebase AI Logic, set up like the sumath web project's chat: any OpenAI-compatible provider, chosen by `chat.baseUrl`, `chat.model` and `chat.apiKey` in `local.properties` (not committed; read into `BuildConfig`). Defaults: `https://api.groq.com/openai/v1` and `openai/gpt-oss-120b`; temperature 0.3, up to 1024 tokens (the model spends some on hidden reasoning). Without a key the assistant says it isn't set up. (Firebase AI Logic was tried first; its requests were refused with "App Check token is invalid" even after enforcement was turned off in the console, so it was dropped.) Each question is sent with a system prompt (not a doctor; never changes medicines or doses; below 54 / above 250 mg/dL or feeling unwell → contact their doctor or emergency services) and a summary of the patient's data: first name, diabetes type, HbA1c, targets, goals, today's activity, the last 7 days of readings (up to 30) and the 5 latest meals. Email, surname and medication are never sent. The chat is kept in memory only (leaving the screen clears it) and the last 10 messages go with each question. A failed question goes back into the input with a plain message ("The assistant is busy. Try again in a minute." etc.). Replies are shown as plain text (stray Markdown is stripped). The greeting uses the first name; a timestamp sits above the chat, as in the design.
 - Appointments tab (no design; built in the dashboard's style): "Appointments" title, Upcoming / Past switch, appointments grouped by day ("Today", "Tomorrow", "Mon, 19 Oct"; past days use "Yesterday"). Each row shows time, patient, a status chip (Pending blue, Confirmed green, Declined red, Cancelled grey) and opens Patient details. Upcoming runs soonest first and keeps declined and cancelled ones so cancellations are visible; pending ones have Decline / Approve. Past runs newest first; a request nobody answered before its time shows "Not answered" instead of Pending.
@@ -92,14 +94,12 @@ Last updated: 2026-10-15 (Phase 9, part 1: states and offline)
 
 ## Test accounts (Firebase Auth)
 
-`patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard), `claude.profile.test@diacare.dev` (throwaway patient "Claude Profile": demo data, one meal, sharing on; cancelled a slot with Dr. Claude Test, so that doctor is still in its `doctorIds`; with Dr. Claude Details: 15 Oct 9:00 AM and 16 Oct 10:30 AM approved, 19 Oct 12:00 PM declined), `claude.details.test@diacare.dev` (throwaway doctor "Dr. Claude Details", clinic "For testing only", made while testing Patient details). Passwords are not stored in the repo.
+`patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard), `claude.profile.test@diacare.dev` (throwaway patient "Claude Profile": demo data, one meal, sharing on; cancelled a slot with Dr. Claude Test, so that doctor is still in its `doctorIds`; with Dr. Claude Details: 15 Oct 9:00 AM and 16 Oct 10:30 AM approved; 19 Oct 12:00 PM and 20 Oct 1:30 PM declined; 20 Oct 3:00 PM cancelled — the last two came from offline tests), `claude.details.test@diacare.dev` (throwaway doctor "Dr. Claude Details", clinic "For testing only", made while testing Patient details). Passwords are not stored in the repo.
 
 ## Remaining work
 
 ### Phase 9 — Polish
-- Large text (font scale 1.3–2.0): replace fixed heights that clip text with minimum heights (buttons, chips, steppers, role cards, day rows, status pills, History summary and reading rows, schedule and appointment rows, Find a doctor search, Doctor profile date buttons, Log glucose value field). Home's quick-action labels are already fixed.
-- TalkBack: label the reminder switches; announce assistant replies; give Patient details' reading dots a text status; disable Decline while a request is being answered; touch targets of at least 48 dp for small chips and pills.
-- Demo run end to end on a real phone, including the number keyboard (the emulator showed letters for number fields).
+- Demo run end to end on a real phone, including the number keyboard (the emulator showed letters for number fields) and a quick TalkBack pass.
 
 ### Known gaps (decide whether to fix)
 - One-off "Remind me in 2 hours / 15 minutes" alarms are lost if the phone restarts first (daily reminders survive).
@@ -118,7 +118,8 @@ Last updated: 2026-10-15 (Phase 9, part 1: states and offline)
 
 ## Next up
 
-1. Phase 9 polish.
+1. Demo run on a real phone (Phase 9).
+2. Decide the known gaps above, e.g. whether a doctor should keep access after a cancelled or declined booking.
 
 ## Open questions
 

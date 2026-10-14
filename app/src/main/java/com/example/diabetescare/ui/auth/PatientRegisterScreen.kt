@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.example.diabetescare.data.model.DiabetesType
 import com.example.diabetescare.data.model.Gender
 import com.example.diabetescare.di.appViewModel
+import com.example.diabetescare.ui.components.ChipGrid
 import com.example.diabetescare.ui.components.DcChoiceChip
 import com.example.diabetescare.ui.components.DcTextField
 import com.example.diabetescare.ui.components.PrimaryButton
@@ -90,16 +90,14 @@ fun PatientRegisterScreen(onBack: () -> Unit, onRegistered: () -> Unit) {
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Diabetes type", style = MaterialTheme.typography.labelMedium)
-                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DiabetesType.entries.forEach { t ->
-                        DcChoiceChip(
-                            t.label,
-                            selected = vm.diabetesType == t,
-                            onClick = { vm.selectType(t) },
-                            pill = false,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                ChipGrid(DiabetesType.entries, columns = 3, largeTextColumns = 2) { t, modifier ->
+                    DcChoiceChip(
+                        t.label,
+                        selected = vm.diabetesType == t,
+                        onClick = { vm.selectType(t) },
+                        pill = false,
+                        modifier = modifier,
+                    )
                 }
                 vm.typeError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = BadFg) }
             }

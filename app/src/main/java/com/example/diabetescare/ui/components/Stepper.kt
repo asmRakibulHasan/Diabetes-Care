@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -54,7 +54,7 @@ fun StepperRow(
 ) {
     Column {
         Row(
-            Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -70,7 +70,7 @@ fun StepperRow(
             Box(
                 Modifier
                     .widthIn(min = 60.dp)
-                    .height(44.dp)
+                    .heightIn(min = 44.dp)
                     .then(
                         if (onValueClick != null && enabled) {
                             Modifier.clickable(onClickLabel = "Type $label", role = Role.Button, onClick = onValueClick)

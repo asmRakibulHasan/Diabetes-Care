@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -141,7 +142,7 @@ private fun Header(name: String, subtitle: String?, chips: @Composable () -> Uni
 @Composable
 private fun InfoChip(icon: ImageVector, text: String, fg: Color, bg: Color) {
     Row(
-        Modifier.height(30.dp).background(bg, CircleShape).padding(horizontal = 12.dp),
+        Modifier.heightIn(min = 30.dp).background(bg, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -153,27 +154,29 @@ private fun InfoChip(icon: ImageVector, text: String, fg: Color, bg: Color) {
 @Composable
 private fun LockedCard(modifier: Modifier) {
     DcCard(modifier, shape = RoundedCornerShape(20.dp)) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Box(Modifier.size(72.dp).background(NeutralTint, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = NeutralFg, modifier = Modifier.size(30.dp))
+        // Centred, and scrollable when large text doesn't fit.
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(72.dp).background(NeutralTint, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = NeutralFg, modifier = Modifier.size(30.dp))
+                }
+                Text(
+                    "This patient has not shared their health data.",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 20.dp),
+                )
+                Text(
+                    "Their glucose history and health details will appear here if they choose to share them from their profile.",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
             }
-            Text(
-                "This patient has not shared their health data.",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 20.dp),
-            )
-            Text(
-                "Their glucose history and health details will appear here if they choose to share them from their profile.",
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                color = TextSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp),
-            )
         }
     }
 }
@@ -267,13 +270,15 @@ private fun RecentReadings(s: PatientDetailsUiState.Shared) {
 
 @Composable
 private fun ReadingRow(r: GlucoseReading, targetLow: Int, targetHigh: Int) {
-    val c = GlucoseClassifier.classify(r.value, targetLow, targetHigh).colors()
+    val status = GlucoseClassifier.classify(r.value, targetLow, targetHigh)
+    val c = status.colors()
     Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(10.dp).background(c.dot, CircleShape))
+        // The dot is the only status cue on screen, so TalkBack reads it out.
+        Box(Modifier.size(10.dp).background(c.dot, CircleShape).semantics { contentDescription = status.label })
         Text(r.type.label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = NeutralFg, modifier = Modifier.weight(1f))
         Text(
             buildAnnotatedString {

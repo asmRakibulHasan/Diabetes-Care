@@ -20,6 +20,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -68,7 +70,7 @@ fun RoleCard(
     Row(
         modifier
             .fillMaxWidth()
-            .height(76.dp)
+            .heightIn(min = 76.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(Surface)
             .border(
@@ -76,7 +78,7 @@ fun RoleCard(
                 MaterialTheme.shapes.medium,
             )
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -173,7 +175,8 @@ fun SegmentedControl(
             Box(
                 Modifier
                     .then(if (compact) Modifier.widthIn(min = 44.dp) else Modifier.weight(1f))
-                    .height(if (compact) 32.dp else 40.dp)
+                    // Compact segments are 38 dp, so with the track the touch target is 44 dp.
+                    .heightIn(min = if (compact) 38.dp else 40.dp)
                     .then(if (on) Modifier.shadow(1.dp, shape) else Modifier)
                     .clip(shape)
                     .background(if (on) Surface else Color.Transparent)
@@ -211,7 +214,7 @@ fun DcChoiceChip(
     val color = if (selected) PrimaryDark else TextPrimary
     Surface(
         modifier = modifier
-            .height(height)
+            .heightIn(min = height)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
         shape = shape,
         color = if (selected) PrimaryTint else Surface,
@@ -229,7 +232,32 @@ fun DcChoiceChip(
                 color = color,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                // In a fixed-width chip a long word ("Gestational") shrinks to fit large text instead of being cut.
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = if (compact) 14.sp else 15.sp),
             )
+        }
+    }
+}
+
+/**
+ * Equal-width choice chips, [columns] to a row. With very large system text (font scale above 1.3)
+ * rows hold [largeTextColumns] instead, so long words such as "Breakfast" still fit.
+ */
+@Composable
+fun <T> ChipGrid(
+    items: List<T>,
+    columns: Int,
+    largeTextColumns: Int,
+    spacing: Dp = 8.dp,
+    chip: @Composable (item: T, modifier: Modifier) -> Unit,
+) {
+    val perRow = if (LocalDensity.current.fontScale > 1.3f) largeTextColumns else columns
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(spacing)) {
+        items.chunked(perRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                row.forEach { chip(it, Modifier.weight(1f)) }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -247,9 +275,9 @@ fun DaySwitchRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .heightIn(min = 52.dp)
                 .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch)
-                .padding(start = 16.dp, end = 12.dp),
+                .padding(start = 16.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(day, style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp), modifier = Modifier.width(110.dp))

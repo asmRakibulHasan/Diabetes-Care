@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -98,7 +98,7 @@ fun DashboardScreen(vm: DashboardViewModel, onOpenPatient: (Appointment) -> Unit
                 Text("New requests", style = MaterialTheme.typography.titleMedium)
                 if (state.pendingCount > 0) {
                     Box(
-                        Modifier.height(24.dp).widthIn(min = 24.dp).background(Primary, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp),
+                        Modifier.heightIn(min = 24.dp).widthIn(min = 24.dp).background(Primary, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("${state.pendingCount}", style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), color = Color.White)
@@ -167,14 +167,14 @@ private fun RequestCard(
                 null -> {
                     error?.let { FormMessage(it) }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SecondaryButton("Decline", onClick = { if (!busy) onDecline() }, modifier = Modifier.weight(1f).height(44.dp))
-                        PrimaryButton("Approve", onClick = onApprove, modifier = Modifier.weight(1f).height(44.dp), loading = busy)
+                        SecondaryButton("Decline", onClick = onDecline, modifier = Modifier.weight(1f).heightIn(min = 44.dp), enabled = !busy)
+                        PrimaryButton("Approve", onClick = onApprove, modifier = Modifier.weight(1f).heightIn(min = 44.dp), loading = busy)
                     }
                 }
                 else -> {
                     val approved = answered == AppointmentStatus.APPROVED
                     Box(
-                        Modifier.fillMaxWidth().height(44.dp).background(if (approved) OkTint else NeutralTint, RoundedCornerShape(12.dp)),
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).background(if (approved) OkTint else NeutralTint, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -193,13 +193,13 @@ private fun RequestCard(
 private fun ScheduleRow(a: Appointment, shared: Boolean?, isNext: Boolean, onClick: () -> Unit) {
     val time = Instant.ofEpochMilli(a.startAt.time).atZone(ZoneId.systemDefault()).toLocalTime()
     Row(
-        Modifier.fillMaxWidth().height(64.dp).clickable(onClick = onClick).padding(start = 16.dp, end = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(TimeFormat.time(time), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(68.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(a.patientName.ifBlank { "Patient" }, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(a.patientName.ifBlank { "Patient" }, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 when (shared) {
                     true -> Icon(Icons.Outlined.MonitorHeart, contentDescription = null, tint = OkFg, modifier = Modifier.size(14.dp))
@@ -214,7 +214,7 @@ private fun ScheduleRow(a: Appointment, shared: Boolean?, isNext: Boolean, onCli
             }
         }
         if (isNext) {
-            Box(Modifier.height(24.dp).background(PrimaryTint, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.heightIn(min = 24.dp).background(PrimaryTint, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
                 Text("Next", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), color = PrimaryDark)
             }
         }

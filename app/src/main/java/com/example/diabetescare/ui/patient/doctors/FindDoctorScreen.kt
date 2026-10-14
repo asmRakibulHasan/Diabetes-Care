@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -114,7 +114,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         singleLine = true,
         placeholder = { Text("Search doctors", color = Placeholder) },
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = TextSecondary) },
@@ -140,7 +140,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
 @Composable
 private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.height(40.dp).selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        modifier = Modifier.heightIn(min = 44.dp).selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
         shape = RoundedCornerShape(20.dp),
         color = if (selected) Primary else Surface,
         border = BorderStroke(1.dp, if (selected) Primary else InputBorder),
@@ -177,7 +177,7 @@ private fun DoctorCard(d: DoctorProfile, nextAvailable: String?, onOpen: () -> U
                 }
             }
             HorizontalDivider(color = Divider)
-            Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     nextAvailable?.let { "Next available: $it" } ?: "No open times in the next 2 weeks",
                     style = MaterialTheme.typography.bodySmall,

@@ -6,19 +6,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
@@ -45,7 +45,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -163,7 +162,7 @@ private fun LatestReadingCard(reading: GlucoseReading?, targetLow: Int, targetHi
                 Column {
                     HorizontalDivider(color = Divider)
                     Row(
-                        Modifier.fillMaxWidth().height(48.dp).clickable(onClickLabel = "View history", onClick = actions.viewHistory),
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "View history", onClick = actions.viewHistory),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("View history", style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp), color = Primary, modifier = Modifier.weight(1f))
@@ -195,7 +194,14 @@ private fun QuickAction(label: String, icon: ImageVector, onClick: () -> Unit, m
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             IconTile(icon, size = 40.dp)
-            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), textAlign = TextAlign.Center, maxLines = 2)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                // A long word ("glucose") shrinks a little at very large text rather than breaking mid-word.
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp),
+            )
         }
     }
 }
@@ -273,9 +279,9 @@ private fun ComingUp(next: NextCheck?, appointment: Appointment?, actions: HomeA
                 trailing = {
                     Row(
                         Modifier
-                            .height(28.dp)
+                            .heightIn(min = 28.dp)
                             .background(if (confirmed) OkTint else NeutralTint, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

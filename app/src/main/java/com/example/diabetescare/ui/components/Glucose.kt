@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,7 +56,7 @@ fun GlucoseStatus.colors(): StatusColors = when (this) {
 fun StatusPill(status: GlucoseStatus, modifier: Modifier = Modifier) {
     val c = status.colors()
     Row(
-        modifier.height(30.dp).background(c.tint, CircleShape).padding(horizontal = 12.dp),
+        modifier.heightIn(min = 30.dp).background(c.tint, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -99,7 +99,7 @@ fun GlucoseRangeBar(value: Int, targetLow: Int, targetHigh: Int, modifier: Modif
                     .background(status.colors().dot, CircleShape),
             )
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 18.dp)) {
             val w = maxWidth
             val label = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
             Text("$targetLow", style = label, color = TextSecondary, modifier = Modifier.centeredAt(w * lowPos))
@@ -112,7 +112,7 @@ fun GlucoseRangeBar(value: Int, targetLow: Int, targetHigh: Int, modifier: Modif
                     "Target $targetLow–$targetHigh",
                     style = label,
                     color = TextSecondary,
-                    modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight(),
+                    modifier = Modifier.align(Alignment.TopEnd),
                 )
             }
         }

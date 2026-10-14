@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -52,9 +52,9 @@ import com.example.diabetescare.ui.components.DcCard
 import com.example.diabetescare.ui.components.InitialsAvatar
 import com.example.diabetescare.ui.components.PrimaryButton
 import com.example.diabetescare.ui.components.SecondaryButton
+import com.example.diabetescare.ui.theme.Background
 import com.example.diabetescare.ui.theme.BadFg
 import com.example.diabetescare.ui.theme.BadTint
-import com.example.diabetescare.ui.theme.Background
 import com.example.diabetescare.ui.theme.Divider
 import com.example.diabetescare.ui.theme.NeutralFg
 import com.example.diabetescare.ui.theme.NeutralTint
@@ -113,7 +113,7 @@ fun RequestSentScreen(vm: RequestSentViewModel, onHome: () -> Unit, onChooseAnot
     BackHandler(onBack = onHome)
 
     Column(Modifier.fillMaxSize().background(Background).systemBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onHome) { Icon(Icons.Outlined.Close, contentDescription = "Close", tint = TextPrimary) }
         }
         val appointment = state.appointment
@@ -199,7 +199,7 @@ private fun DetailsCard(a: Appointment, look: StatusLook) {
                 if (a.clinicName.isNotBlank()) DetailRow("Clinic") { Value(a.clinicName) }
                 DetailRow("Status") {
                     Row(
-                        Modifier.height(28.dp).background(look.chipTint, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp),
+                        Modifier.heightIn(min = 28.dp).background(look.chipTint, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

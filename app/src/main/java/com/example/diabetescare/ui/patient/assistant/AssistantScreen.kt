@@ -43,6 +43,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -91,8 +94,8 @@ fun AssistantScreen(vm: AssistantViewModel, onBack: () -> Unit) {
                 )
             }
             item { AssistantBubble(greeting(vm.firstName, vm.configured)) }
-            itemsIndexed(vm.messages) { _, b -> if (b.fromUser) UserBubble(b.text) else AssistantBubble(b.text) }
-            if (vm.sending) item { AssistantBubble("Thinking…", muted = true) }
+            itemsIndexed(vm.messages) { _, b -> if (b.fromUser) UserBubble(b.text) else AssistantBubble(b.text, announce = true) }
+            if (vm.sending) item { AssistantBubble("Thinking…", muted = true, announce = true) }
         }
         vm.error?.let { Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { FormMessage(it) } }
         InputBar(
@@ -142,8 +145,9 @@ private fun Header(onBack: () -> Unit) {
 }
 
 @Composable
-private fun AssistantBubble(text: String, muted: Boolean = false) {
-    Row(Modifier.fillMaxWidth()) {
+private fun AssistantBubble(text: String, muted: Boolean = false, announce: Boolean = false) {
+    // New replies are read out by TalkBack as they arrive.
+    Row(Modifier.fillMaxWidth().then(if (announce) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)) {
         Surface(
             shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 6.dp),
             color = Surface,

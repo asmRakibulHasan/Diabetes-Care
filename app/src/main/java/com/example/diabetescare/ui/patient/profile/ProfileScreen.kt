@@ -54,6 +54,7 @@ import com.example.diabetescare.data.model.DiabetesType
 import com.example.diabetescare.data.model.Gender
 import com.example.diabetescare.data.repo.enumOr
 import com.example.diabetescare.ui.auth.FormMessage
+import com.example.diabetescare.ui.components.ChipGrid
 import com.example.diabetescare.ui.components.DcCard
 import com.example.diabetescare.ui.components.DcChoiceChip
 import com.example.diabetescare.ui.components.DcTextField
@@ -234,10 +235,8 @@ private fun EditProfileSheet(form: ProfileForm, saving: Boolean, error: String?,
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Diabetes type", style = MaterialTheme.typography.labelMedium)
-                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DiabetesType.entries.forEach { t ->
-                        DcChoiceChip(t.label, selected = form.diabetesType == t, onClick = { form.diabetesType = t }, pill = false, modifier = Modifier.weight(1f))
-                    }
+                ChipGrid(DiabetesType.entries, columns = 3, largeTextColumns = 2) { t, modifier ->
+                    DcChoiceChip(t.label, selected = form.diabetesType == t, onClick = { form.diabetesType = t }, pill = false, modifier = modifier)
                 }
             }
 

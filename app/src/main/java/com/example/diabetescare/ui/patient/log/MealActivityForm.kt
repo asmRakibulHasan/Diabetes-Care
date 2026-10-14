@@ -3,12 +3,11 @@ package com.example.diabetescare.ui.patient.log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.diabetescare.data.model.MealType
 import com.example.diabetescare.ui.auth.FormMessage
+import com.example.diabetescare.ui.components.ChipGrid
 import com.example.diabetescare.ui.components.DcCard
 import com.example.diabetescare.ui.components.DcChoiceChip
 import com.example.diabetescare.ui.components.NumberInputDialog
@@ -59,18 +59,16 @@ fun ColumnScope.MealActivityForm(vm: MealActivityViewModel) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Meal", style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MealType.entries.forEach { t ->
-                    DcChoiceChip(
-                        t.label,
-                        selected = vm.mealType == t,
-                        onClick = { vm.selectMeal(t) },
-                        pill = false,
-                        height = 48.dp,
-                        compact = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            ChipGrid(MealType.entries, columns = 4, largeTextColumns = 2) { t, modifier ->
+                DcChoiceChip(
+                    t.label,
+                    selected = vm.mealType == t,
+                    onClick = { vm.selectMeal(t) },
+                    pill = false,
+                    height = 48.dp,
+                    compact = true,
+                    modifier = modifier,
+                )
             }
         }
 
@@ -79,7 +77,7 @@ fun ColumnScope.MealActivityForm(vm: MealActivityViewModel) {
             OutlinedTextField(
                 value = vm.description,
                 onValueChange = vm::onDescriptionChange,
-                modifier = Modifier.fillMaxWidth().height(96.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
                 enabled = !vm.saving,
                 textStyle = MaterialTheme.typography.bodyLarge,
                 placeholder = { Text("e.g. Rice, vegetables and grilled chicken", color = Placeholder) },

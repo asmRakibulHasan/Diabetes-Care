@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -121,7 +123,7 @@ fun LogScreen(
             .imePadding(),
     ) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Log", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
@@ -202,8 +204,9 @@ private fun ValueCard(vm: LogGlucoseViewModel) {
                 BasicTextField(
                     value = vm.value,
                     onValueChange = vm::onValueChange,
+                    // Wide enough for three 60 sp digits, scaled with the system font size.
                     modifier = Modifier
-                        .width(124.dp)
+                        .width(124.dp * LocalDensity.current.fontScale)
                         .semantics { contentDescription = "Blood glucose in mg/dL" },
                     textStyle = numberStyle,
                     singleLine = true,
@@ -285,9 +288,9 @@ private fun DetailRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

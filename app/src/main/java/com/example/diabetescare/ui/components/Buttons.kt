@@ -2,8 +2,8 @@ package com.example.diabetescare.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -35,7 +35,7 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
         shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.buttonColors(
             containerColor = Primary,
@@ -54,10 +54,11 @@ fun PrimaryButton(
 }
 
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
         shape = MaterialTheme.shapes.small,
         border = BorderStroke(1.dp, ButtonBorder),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Surface, contentColor = TextPrimary),
@@ -72,7 +73,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 
 @Composable
 fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    TextButton(onClick = onClick, modifier = modifier.height(44.dp), enabled = enabled) {
+    TextButton(onClick = onClick, modifier = modifier.defaultMinSize(minHeight = 44.dp), enabled = enabled) {
         Text(text, style = MaterialTheme.typography.labelMedium, color = Primary)
     }
 }

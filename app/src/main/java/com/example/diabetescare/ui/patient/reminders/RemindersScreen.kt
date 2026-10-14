@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,8 +65,8 @@ import com.example.diabetescare.ui.components.DcTextField
 import com.example.diabetescare.ui.components.NumberInputDialog
 import com.example.diabetescare.ui.components.PrimaryButton
 import com.example.diabetescare.ui.components.StepperRow
-import com.example.diabetescare.ui.theme.BadFg
 import com.example.diabetescare.ui.theme.Background
+import com.example.diabetescare.ui.theme.BadFg
 import com.example.diabetescare.ui.theme.Placeholder
 import com.example.diabetescare.ui.theme.Primary
 import com.example.diabetescare.ui.theme.SwitchOff
@@ -92,7 +95,7 @@ fun RemindersScreen(vm: RemindersViewModel, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Background).systemBarsPadding().imePadding()) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -227,7 +230,9 @@ private fun ReminderCard(r: Reminder, onToggle: () -> Unit, onEdit: () -> Unit) 
                 )
                 Text(ReminderScheduler.describe(r), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             }
-            DcSwitch(checked = r.enabled, onCheckedChange = { onToggle() })
+            // Without a label TalkBack would only say "Switch, on".
+            val label = "${r.name}, ${TimeFormat.time(LocalTime.of(r.hour, r.minute))}"
+            DcSwitch(checked = r.enabled, onCheckedChange = { onToggle() }, modifier = Modifier.semantics { contentDescription = label })
         }
     }
 }
@@ -237,7 +242,7 @@ private fun AddReminderButton(onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .drawBehind {
                 drawRoundRect(
                     SwitchOff,

@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -66,7 +68,7 @@ fun HistoryScreen(vm: HistoryViewModel, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Background).systemBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -140,7 +142,8 @@ private fun ChartCard(state: HistoryUiState) {
 @Composable
 private fun SummaryCard(summary: Summary?) {
     DcCard {
-        Row(Modifier.height(96.dp).padding(vertical = 16.dp)) {
+        // Equal-height columns (for the dividers) that grow with large text.
+        Row(Modifier.heightIn(min = 96.dp).height(IntrinsicSize.Min).padding(vertical = 16.dp)) {
             Stat("Average", summary?.average, Modifier.weight(1f))
             VerticalDivider(color = Divider)
             Stat("Highest", summary?.highest, Modifier.weight(1f))
@@ -182,7 +185,7 @@ private fun DayGroup(heading: String, readings: List<GlucoseReading>, targetLow:
 private fun ReadingRow(r: GlucoseReading, status: GlucoseStatus) {
     val c = status.colors()
     Row(
-        Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

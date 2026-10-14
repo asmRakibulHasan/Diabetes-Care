@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -126,27 +126,29 @@ private fun AppointmentRow(
     val answerable = a.status == AppointmentStatus.PENDING && a.startAt.after(now)
     Column {
         Row(
-            Modifier.fillMaxWidth().height(64.dp).clickable(onClick = onOpen).padding(start = 16.dp, end = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onOpen).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(TimeFormat.time(time), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(68.dp))
-            Text(
-                a.patientName.ifBlank { "Patient" },
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            StatusChip(a, now)
+            // Status under the name leaves the name room, even with large text.
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    a.patientName.ifBlank { "Patient" },
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                StatusChip(a, now)
+            }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
         }
         if (answerable) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 error?.let { FormMessage(it) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SecondaryButton("Decline", onClick = { if (!busy) onDecline() }, modifier = Modifier.weight(1f).height(44.dp))
-                    PrimaryButton("Approve", onClick = onApprove, modifier = Modifier.weight(1f).height(44.dp), loading = busy)
+                    SecondaryButton("Decline", onClick = onDecline, modifier = Modifier.weight(1f).heightIn(min = 44.dp), enabled = !busy)
+                    PrimaryButton("Approve", onClick = onApprove, modifier = Modifier.weight(1f).heightIn(min = 44.dp), loading = busy)
                 }
             }
         }
@@ -161,7 +163,7 @@ private fun StatusChip(a: Appointment, now: Date) {
         a.status == AppointmentStatus.DECLINED -> BadFg to BadTint
         else -> NeutralFg to NeutralTint // cancelled, or a request nobody answered in time
     }
-    Box(Modifier.height(24.dp).background(bg, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 24.dp).background(bg, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
         Text(statusText(a, now), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), color = fg)
     }
 }

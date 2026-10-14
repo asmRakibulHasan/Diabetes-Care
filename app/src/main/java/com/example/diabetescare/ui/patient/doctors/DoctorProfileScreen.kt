@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -123,7 +123,7 @@ fun DoctorProfileScreen(vm: DoctorProfileViewModel, onBack: () -> Unit, onReques
                                             SelectBox(
                                                 selected = t == time,
                                                 onClick = { vm.selectTime(t) },
-                                                modifier = Modifier.weight(1f).height(48.dp),
+                                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                                 shape = RoundedCornerShape(12.dp),
                                             ) {
                                                 Text(TimeFormat.time(t), style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp), color = it)
@@ -214,7 +214,7 @@ private fun DateButton(d: LocalDate, selected: Boolean, onClick: () -> Unit, mod
     SelectBox(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.height(72.dp).semantics { contentDescription = d.format(FullDay) },
+        modifier = modifier.heightIn(min = 72.dp).semantics { contentDescription = d.format(FullDay) },
         shape = RoundedCornerShape(14.dp),
     ) { color ->
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
