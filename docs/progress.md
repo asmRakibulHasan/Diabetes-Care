@@ -3,7 +3,7 @@
 What's built, what's next, and where the app differs from the design.
 Plan: `docs/implementation-plan.md` · Design summary: `docs/design-spec.md`
 
-Last updated: 2026-10-15 (Patient details and Data not shared)
+Last updated: 2026-10-15 (doctor Appointments tab)
 
 ## Phases
 
@@ -15,7 +15,7 @@ Last updated: 2026-10-15 (Patient details and Data not shared)
 | 3 Patient logging | Done | Home, Log glucose, Result, Meal & activity |
 | 4 Tracking | Done | History, Reminders & goals, daily reminder notifications |
 | 5 Doctors & booking | Done | Find a doctor, Doctor profile (booking), Request sent (live status, cancel) |
-| 6 Doctor side | In progress | Dashboard, Patient details and Data not shared done; Appointments tab and Doctor account next |
+| 6 Doctor side | In progress | Dashboard, Appointments tab, Patient details and Data not shared done; Doctor account next |
 | 7 Privacy | Done | Security rules published (incl. booked slots); Profile & privacy tab with the sharing choice; a doctor's access checked both ways on the emulator (private → Data not shared, sharing → details) |
 | 8 AI assistant | Not started | |
 | 9 Polish | Not started | |
@@ -39,11 +39,11 @@ Last updated: 2026-10-15 (Patient details and Data not shared)
 | 11 | Doctor profile | Done |
 | 11b | Request sent | Done (also opened from Home's appointment card) |
 | 12 | Profile & privacy | Done (Profile tab; Edit opens a bottom sheet; debug demo-data button kept) |
-| 14 | Doctor dashboard | Done (Appointments and Profile tabs are placeholders; Profile has Log out) |
+| 14 | Doctor dashboard | Done (Profile tab is a placeholder with Log out) |
 | 15 | Patient details | Done (opened from Today's schedule) |
 | 15b | Data not shared | Done (same page, shown when the rules refuse the read) |
 | 16 | Doctor's own profile | Not started |
-| — | Doctor appointments tab (not in design) | Not started |
+| — | Doctor appointments tab (not in design) | Done |
 
 ## Built so far (beyond screens)
 
@@ -57,7 +57,7 @@ Last updated: 2026-10-15 (Patient details and Data not shared)
 - **Defaults:** new patients get 3 reminders (7:00 AM fasting, 8:30 PM after dinner, 10:30 PM bedtime off).
 - **Security rules:** `firestore.rules` (last published 2026-10-12). Adds `doctors/{id}/bookedSlots/{startMillis}`: public taken times with no patient details; created only in the same batch as the matching appointment, never overwritten (so a second request for a time fails), deleted by the doctor or the booking patient. Creating an appointment requires its slot.
 - **Debug only:** "Add demo data" on the Profile tab fills an account with 30 days of readings (3 a day, a few highs and lows) and today's activity. Demo readings have fixed ids, so pressing it again overwrites instead of duplicating.
-- **Tests:** 46 unit tests (Patient details short status and returning-patient check, compact time; profile texts: shared-with list, goals line, HbA1c; doctor dashboard lists and greeting, upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
+- **Tests:** 49 unit tests (doctor appointments grouping and status text; Patient details short status and returning-patient check, compact time; profile texts: shared-with list, goals line, HbA1c; doctor dashboard lists and greeting, upcoming appointments, validators incl. glucose 20–600 and target range, glucose classifier, next check, date labels, result text per state, default meal by time, history stats, reminder names, next alarm time, doctor slots and working-hours text, doctor search/filter, initials), all passing. Booking and the double-booking refusal were checked against the live rules.
 
 ## Differences from the design
 
@@ -79,17 +79,17 @@ Last updated: 2026-10-15 (Patient details and Data not shared)
 - Request sent: follows the appointment live, so the title, message and status chip change when the doctor approves or declines ("Awaiting confirmation" / "Confirmed" / "Declined" / "Cancelled"). The design's "We'll notify you" became "Their reply will show here and on Home" (no push notifications). Added "Cancel appointment" (with a confirm dialog; frees the slot) and, when declined, "Choose another time". Back acts like Close (goes Home). The "Appointment confirmed" look was checked after a doctor approved.
 - Doctor profile: shows the clinic address under its name. Dates are the next 5 working days with times left (design shows a Mon–Fri row); booked times are hidden; no time is preselected. If someone books the same time first, the request fails with "Someone just booked that time". Offline, the request is queued by Firestore and the app says so.
 - Profile & privacy: the sharing choice saves as soon as it's tapped (no Save button, as in the design). "Shared with Dr. …" lists every doctor in `doctorIds`, the same list the security rules check; while sharing with no bookings yet it says "No doctors yet. Doctors you book with will be able to view it." Edit opens a bottom sheet for name, age, gender, diabetes type, medication and HbA1c (the design links Edit to the sign-up form); email can't be changed. Age and gender are editable but not shown on the card (the design's card has type, medication, HbA1c and targets). Unset medication or HbA1c shows "Not set". Daily targets opens Reminders & goals.
+- Appointments tab (no design; built in the dashboard's style): "Appointments" title, Upcoming / Past switch, appointments grouped by day ("Today", "Tomorrow", "Mon, 19 Oct"; past days use "Yesterday"). Each row shows time, patient, a status chip (Pending blue, Confirmed green, Declined red, Cancelled grey) and opens Patient details. Upcoming runs soonest first and keeps declined and cancelled ones so cancellations are visible; pending ones have Decline / Approve. Past runs newest first; a request nobody answered before its time shows "Not answered" instead of Pending.
 - Patient details / Data not shared: one page that shows whichever the rules allow; it covers the doctor's bottom bar like other full pages. It reads live, so if the patient stops sharing while it's open it switches to Data not shared (reasoned from the listeners; not tried with two devices). If they start sharing, the doctor has to reopen it. The Latest card says "In range / Low / High / Very low / Very high" (shorter than the Result labels, to fit). The average is always the last 7 days, whatever range the chart shows. Recent readings are the newest 3 ("7:00 AM", "Yest. 2:30 PM" or "6 Oct"); meals are the newest 2, newest first; a "Today's activity" caption was added above the goal bars. HbA1c or readings missing show "–" with "Not recorded" / "No readings". The locked header's line under the name is "New patient", or "Returning patient" if this doctor approved an earlier visit (the design only shows "New patient").
 - Log glucose: reading type starts unselected and must be chosen (design shows "After meal" preselected); future dates and times are blocked; notes are capped at 200 characters.
 
 ## Test accounts (Firebase Auth)
 
-`patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard), `claude.profile.test@diacare.dev` (throwaway patient "Claude Profile": demo data, one meal, sharing on; cancelled a slot with Dr. Claude Test, so that doctor is still in its `doctorIds`; approved appointment with Dr. Claude Details on 15 Oct 9:00 AM), `claude.details.test@diacare.dev` (throwaway doctor "Dr. Claude Details", clinic "For testing only", made while testing Patient details). Passwords are not stored in the repo.
+`patient.test@diacare.dev` (has demo data), `patient2.test@diacare.dev`, `doctor.test@diacare.dev`, `claude.log.test@diacare.dev` (throwaway patient, made while testing Log glucose), `claude.doctor.test@diacare.dev` (throwaway doctor "Dr. Claude Test", made while testing the dashboard), `claude.profile.test@diacare.dev` (throwaway patient "Claude Profile": demo data, one meal, sharing on; cancelled a slot with Dr. Claude Test, so that doctor is still in its `doctorIds`; with Dr. Claude Details: 15 Oct 9:00 AM and 16 Oct 10:30 AM approved, 19 Oct 12:00 PM declined), `claude.details.test@diacare.dev` (throwaway doctor "Dr. Claude Details", clinic "For testing only", made while testing Patient details). Passwords are not stored in the repo.
 
 ## Remaining work
 
 ### Phase 6 — Doctor side
-- **Appointments tab** (not in the design): all of the doctor's appointments, Upcoming / Past, grouped by date, with Approve / Decline on pending ones.
 - **Doctor account (16):** professional details (licence, experience, clinic, address), working hours with Edit, Settings rows (placeholders), Log out.
 
 ### Phase 8 — AI assistant
@@ -105,7 +105,7 @@ Last updated: 2026-10-15 (Patient details and Data not shared)
 
 ### Known gaps (decide whether to fix)
 - One-off "Remind me in 2 hours / 15 minutes" alarms are lost if the phone restarts first (daily reminders survive).
-- Pending requests whose time has passed are never answered and simply drop off both dashboards; could be marked "Expired".
+- Pending requests whose time has passed drop off the dashboard; the Appointments tab lists them under Past as "Not answered". The patient's side still shows "Awaiting confirmation" if they open it.
 - "Next available" on Find a doctor doesn't subtract booked slots.
 - Doctor ratings: no reviews feature, so every doctor shows "New".
 - `doctorIds` only grows: a doctor stays able to see shared data after the appointment is declined or cancelled (Profile lists them honestly). Could be pruned to doctors with a pending or approved appointment.
@@ -115,7 +115,7 @@ Last updated: 2026-10-15 (Patient details and Data not shared)
 
 ## Next up
 
-1. Phase 6: Appointments tab, Doctor account.
+1. Phase 6: Doctor account.
 2. Phase 8 AI assistant, then Phase 9 polish.
 
 ## Open questions

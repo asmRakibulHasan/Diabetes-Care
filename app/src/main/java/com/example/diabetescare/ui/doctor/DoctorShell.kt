@@ -23,9 +23,10 @@ import com.example.diabetescare.data.model.Appointment
 import com.example.diabetescare.di.appViewModel
 import com.example.diabetescare.ui.components.BottomNavItem
 import com.example.diabetescare.ui.components.DcBottomBar
+import com.example.diabetescare.ui.doctor.appointments.AppointmentsScreen
+import com.example.diabetescare.ui.doctor.appointments.AppointmentsViewModel
 import com.example.diabetescare.ui.doctor.dashboard.DashboardScreen
 import com.example.diabetescare.ui.doctor.dashboard.DashboardViewModel
-import com.example.diabetescare.ui.home.ComingSoonScreen
 import com.example.diabetescare.ui.home.PlaceholderHomeScreen
 import com.example.diabetescare.ui.navigation.AppointmentsTab
 import com.example.diabetescare.ui.navigation.DashboardTab
@@ -58,7 +59,9 @@ fun DoctorShell(uid: String, email: String?, navigator: DoctorNavigator) {
             composable<DashboardTab> {
                 DashboardScreen(appViewModel { DashboardViewModel(it.doctorRepository, it.appointmentRepository, uid) }, onOpenPatient = navigator.patient)
             }
-            composable<AppointmentsTab> { ComingSoonScreen("Appointments") }
+            composable<AppointmentsTab> {
+                AppointmentsScreen(appViewModel { AppointmentsViewModel(it.appointmentRepository, uid) }, onOpenPatient = navigator.patient)
+            }
             composable<DoctorAccountTab> { PlaceholderHomeScreen("Profile", email, onSignOut = navigator.signOut) }
         }
     }
