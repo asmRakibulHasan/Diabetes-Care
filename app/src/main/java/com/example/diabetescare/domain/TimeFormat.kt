@@ -48,6 +48,16 @@ object TimeFormat {
         else -> date.format(shortDate)
     }
 
+    /** A short "when" for narrow lists: "7:00 AM" today, "Yest. 2:00 PM", or "6 Oct". */
+    fun compact(date: Date, zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): String {
+        val dt = Instant.ofEpochMilli(date.time).atZone(zone)
+        return when (dt.toLocalDate()) {
+            today -> dt.format(time)
+            today.minusDays(1) -> "Yest. ${dt.format(time)}"
+            else -> dt.format(dayMonth)
+        }
+    }
+
     fun shortDateTime(date: Date, zone: ZoneId = ZoneId.systemDefault()): String {
         val dt = Instant.ofEpochMilli(date.time).atZone(zone)
         return "${dt.format(shortDate)} · ${dt.format(time)}"

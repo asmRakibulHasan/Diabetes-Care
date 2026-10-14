@@ -24,7 +24,8 @@ import kotlinx.serialization.Serializable
 
 // Doctor: the tabbed shell plus full-screen pages opened from it.
 @Serializable object DoctorMain
-@Serializable data class PatientDetails(val patientId: String, val patientName: String)
+/** [startAt] is the appointment the doctor opened it from (epoch millis), shown in the header. */
+@Serializable data class PatientDetails(val patientId: String, val patientName: String, val startAt: Long)
 
 // Tabs inside DoctorMain.
 @Serializable object DashboardTab

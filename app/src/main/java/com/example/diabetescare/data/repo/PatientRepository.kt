@@ -5,6 +5,7 @@ import com.example.diabetescare.data.model.DailyActivity
 import com.example.diabetescare.data.model.DiabetesType
 import com.example.diabetescare.data.model.Gender
 import com.example.diabetescare.data.model.GlucoseReading
+import com.example.diabetescare.data.model.Meal
 import com.example.diabetescare.data.model.MealType
 import com.example.diabetescare.data.model.PatientProfile
 import com.example.diabetescare.data.model.ReadingType
@@ -40,6 +41,31 @@ class PatientRepository(private val db: FirebaseFirestore) {
             .limit(1)
             .snapshots()
             .map { snap -> snap.documents.firstOrNull()?.toReading() }
+
+    /** The [count] newest readings, newest first. */
+    fun observeRecentReadings(uid: String, count: Long): Flow<List<GlucoseReading>> =
+        patient(uid).collection("readings")
+            .orderBy("takenAt", Query.Direction.DESCENDING)
+            .limit(count)
+            .snapshots()
+            .map { snap -> snap.documents.mapNotNull { it.toReading() } }
+
+    /** The [count] newest meals, newest first. */
+    fun observeRecentMeals(uid: String, count: Long): Flow<List<Meal>> =
+        patient(uid).collection("meals")
+            .orderBy("eatenAt", Query.Direction.DESCENDING)
+            .limit(count)
+            .snapshots()
+            .map { snap ->
+                snap.documents.mapNotNull { d ->
+                    Meal(
+                        id = d.id,
+                        type = enumOr(d.getString("mealType"), MealType.SNACK),
+                        description = d.getString("description").orEmpty(),
+                        eatenAt = d.getTimestamp("eatenAt")?.toDate() ?: return@mapNotNull null,
+                    )
+                }
+            }
 
     /** Readings taken at or after [since], newest first. Always date-bounded to keep reads low. */
     fun observeReadingsSince(uid: String, since: Date): Flow<List<GlucoseReading>> =

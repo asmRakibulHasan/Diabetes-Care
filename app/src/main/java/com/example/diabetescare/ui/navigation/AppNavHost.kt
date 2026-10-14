@@ -30,6 +30,8 @@ import com.example.diabetescare.ui.auth.WelcomeScreen
 import com.example.diabetescare.ui.home.ComingSoonScreen
 import com.example.diabetescare.ui.doctor.DoctorNavigator
 import com.example.diabetescare.ui.doctor.DoctorShell
+import com.example.diabetescare.ui.doctor.patient.PatientDetailsScreen
+import com.example.diabetescare.ui.doctor.patient.PatientDetailsViewModel
 import com.example.diabetescare.ui.patient.PatientNavigator
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileScreen
 import com.example.diabetescare.ui.patient.doctors.DoctorProfileViewModel
@@ -45,6 +47,7 @@ import com.example.diabetescare.ui.patient.result.ResultNav
 import com.example.diabetescare.ui.patient.result.ResultScreen
 import com.example.diabetescare.ui.patient.result.ResultViewModel
 import com.example.diabetescare.ui.theme.Background
+import java.util.Date
 
 @Composable
 fun AppNavHost(openLog: Boolean = false) {
@@ -189,14 +192,21 @@ fun AppNavHost(openLog: Boolean = false) {
                     uid = uid,
                     email = auth.currentEmail,
                     navigator = DoctorNavigator(
-                        patient = { navController.navigate(PatientDetails(it.patientId, it.patientName)) },
+                        patient = { navController.navigate(PatientDetails(it.patientId, it.patientName, it.startAt.time)) },
                         signOut = signOut,
                     ),
                 )
             }
         }
         composable<PatientDetails> { entry ->
-            ComingSoonScreen(entry.toRoute<PatientDetails>().patientName.ifBlank { "Patient details" }, onBack = { navController.popBackStack() })
+            val uid = auth.currentUserId ?: return@composable
+            val route = entry.toRoute<PatientDetails>()
+            PatientDetailsScreen(
+                appViewModel { PatientDetailsViewModel(it.patientRepository, it.appointmentRepository, uid, route.patientId, route.startAt) },
+                name = route.patientName,
+                startAt = Date(route.startAt),
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }

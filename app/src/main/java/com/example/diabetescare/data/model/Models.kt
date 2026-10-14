@@ -108,6 +108,9 @@ data class GlucoseReading(
     val note: String? = null,
 )
 
+/** `patients/{uid}/meals/{id}`. */
+data class Meal(val id: String, val type: MealType, val description: String, val eatenAt: Date)
+
 /** `patients/{uid}/activity/{yyyy-MM-dd}` — one document per day. */
 data class DailyActivity(val water: Int = 0, val steps: Int = 0, val activeMin: Int = 0)
 

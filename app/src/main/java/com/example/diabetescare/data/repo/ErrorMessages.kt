@@ -18,6 +18,13 @@ fun Throwable.toUserMessage(): String {
     return if (this is CancellationException && cause != null) cause.messageFor() else messageFor()
 }
 
+/** The security rules refused the read or write (e.g. a doctor reading a patient who doesn't share). */
+fun Throwable.isPermissionDenied(): Boolean {
+    val cause = cause
+    val e = if (this is CancellationException && cause != null) cause else this
+    return e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+}
+
 private fun Throwable.messageFor(): String = when (this) {
     is WrongRoleException ->
         "This account is registered as a ${actualRole.label}. Switch to ${actualRole.label.replaceFirstChar { it.uppercase() }} to sign in."

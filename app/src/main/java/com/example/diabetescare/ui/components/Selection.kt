@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -144,39 +145,44 @@ private fun RadioDot(selected: Boolean) {
     }
 }
 
-/** iOS-style segmented toggle (Sign in: Patient | Doctor). */
+/**
+ * iOS-style segmented toggle (Sign in: Patient | Doctor). Full width with equal segments, or
+ * [compact]: as narrow as its labels, for a card header (Patient details: 7D | 30D | 90D).
+ */
 @Composable
 fun SegmentedControl(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     Row(
         modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
+            .then(if (compact) Modifier else Modifier.fillMaxWidth())
+            .clip(if (compact) RoundedCornerShape(10.dp) else MaterialTheme.shapes.small)
             .background(SegmentTrack)
-            .padding(4.dp)
+            .padding(if (compact) 3.dp else 4.dp)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp),
     ) {
         options.forEachIndexed { i, label ->
             val on = i == selectedIndex
-            val shape = RoundedCornerShape(9.dp)
+            val shape = RoundedCornerShape(if (compact) 8.dp else 9.dp)
             Box(
                 Modifier
-                    .weight(1f)
-                    .height(40.dp)
+                    .then(if (compact) Modifier.widthIn(min = 44.dp) else Modifier.weight(1f))
+                    .height(if (compact) 32.dp else 40.dp)
                     .then(if (on) Modifier.shadow(1.dp, shape) else Modifier)
                     .clip(shape)
                     .background(if (on) Surface else Color.Transparent)
-                    .selectable(selected = on, onClick = { onSelect(i) }, role = Role.Tab),
+                    .selectable(selected = on, onClick = { onSelect(i) }, role = Role.Tab)
+                    .padding(horizontal = if (compact) 10.dp else 0.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = if (compact) 13.sp else 15.sp),
                     color = if (on) TextPrimary else TextSecondary,
                 )
             }
